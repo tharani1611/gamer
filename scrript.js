@@ -798,6 +798,7 @@ class HalcyonGame {
     this.state = 'MENU'; // MENU, PLAYING, PAUSED, WIN, GAMEOVER
     this.currentLevelIdx = 0;
     this.elapsedTime = 0;
+    this.score = 0;
     this.keys = {};
     this.frictionMode = 'ZERO'; // 'ZERO' (smooth glide) or 'HIGH' (slow damped)
     this.mouse = { x: 0, y: 0, hoveredQuad: null };
@@ -1126,6 +1127,9 @@ class HalcyonGame {
     const activeCount = this.nodes.filter((n) => n.active).length;
     document.getElementById('hud-nodes').textContent = `${activeCount} / ${this.nodes.length}`;
 
+    const scoreEl = document.getElementById('hud-score');
+    if (scoreEl) scoreEl.textContent = String(this.score).padStart(4, '0');
+
     const mins = String(Math.floor(this.elapsedTime / 60)).padStart(2, '0');
     const secs = String(Math.floor(this.elapsedTime % 60)).padStart(2, '0');
     document.getElementById('hud-time').textContent = `${mins}:${secs}`;
@@ -1270,6 +1274,7 @@ class HalcyonGame {
             orb.vy = Math.sin(ang) * spd;
             orb.inTube = null;
             orb.focused = true;
+            this.score += 50; // Route completion bonus
             this.fx.ring(lastB.x, lastB.y, COLORS.emerald, 38);
             this.fx.emit(lastB.x, lastB.y, COLORS.cyan, 10, 90);
           }
@@ -1331,6 +1336,7 @@ class HalcyonGame {
       for (const q of this.quadrupoles) {
         if (orb.lastQuad !== q && dist(orb.x, orb.y, q.x, q.y) < 24) {
           orb.lastQuad = q;
+          if (!orb.focused) this.score += 25; // Ion focus bonus
           orb.focused = true;
           const speed = Math.hypot(orb.vx, orb.vy);
           orb.x = q.x;
@@ -1346,6 +1352,7 @@ class HalcyonGame {
       for (const node of this.nodes) {
         if (!node.active && dist(orb.x, orb.y, node.x, node.y) < 24) {
           node.active = true;
+          this.score += 100; // Node charge bonus
           this.sfx.nodeCharge();
           this.fx.ring(node.x, node.y, COLORS.emerald, 60);
           this.fx.emit(node.x, node.y, COLORS.emerald, 16, 130);
@@ -1397,6 +1404,9 @@ class HalcyonGame {
   triggerWin() {
     this.state = 'WIN';
     this.sfx.win();
+    const timeBonus = Math.max(50, Math.round(500 - this.elapsedTime * 5));
+    this.score += timeBonus;
+    this.updateHUD();
     const lvl = LEVELS[this.currentLevelIdx];
     this.completedIds.add(lvl.id);
     if (this.currentLevelIdx + 1 > this.unlockedIdx && this.currentLevelIdx + 1 < LEVELS.length) {
@@ -1409,7 +1419,7 @@ class HalcyonGame {
       ? 'HALCYON CORE STABILIZED!'
       : `CHAMBER 0${lvl.id} CLEARED`;
     const rewardText = lvl.reward ? ` • ${lvl.reward}` : '';
-    document.getElementById('win-stats').textContent = `Time: ${document.getElementById('hud-time').textContent} — ${lvl.name}${rewardText}`;
+    document.getElementById('win-stats').textContent = `Time: ${document.getElementById('hud-time').textContent} • Score: ${this.score} — ${lvl.name}${rewardText}`;
     document.getElementById('btn-next-level').textContent = isFinal ? 'PLAY AGAIN' : 'NEXT CHAMBER';
     this.showOverlay('overlay-win');
   }
