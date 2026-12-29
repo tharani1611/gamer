@@ -1046,6 +1046,8 @@ class HalcyonGame {
       if (e.button === 0) {
         if (this.mouse.hoveredQuad) {
           this.operateQuadrupole(this.mouse.hoveredQuad);
+        } else {
+          this.fx.ring(this.mouse.x, this.mouse.y, 'rgba(20, 241, 217, 0.45)', 28);
         }
       } else if (e.button === 2) {
         this.switchPolarity();
@@ -1664,12 +1666,19 @@ class HalcyonGame {
         ctx.restore();
       }
 
-      // Central core ring
+      // Central core ring + animated rotating field arc
       ctx.save();
       ctx.strokeStyle = 'rgba(20, 241, 217, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(q.x, q.y, 16 + q.pulseAnim * 4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 184, 0, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const fieldRot = performance.now() * 0.002;
+      ctx.arc(q.x, q.y, 24, fieldRot, fieldRot + Math.PI * 0.75);
       ctx.stroke();
 
       // 4 independent poles around the unit
