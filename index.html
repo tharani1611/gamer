@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halcyon Quadrupole — 2D Action-Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <header id="hud">
+      <div class="hud-group">
+        <span class="hud-label">CHAMBER</span>
+        <span id="hud-level" class="hud-value">01 / 05</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">POLARITY</span>
+        <span id="hud-polarity" class="hud-value polarity-cyan">NORTH (+)</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">NODES</span>
+        <span id="hud-nodes" class="hud-value">0 / 1</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TIME</span>
+        <span id="hud-time" class="hud-value">00:00</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)">🔊</button>
+        <button id="btn-restart" class="icon-btn" title="Restart Chamber (R)">↻</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P)">⏸</button>
+      </div>
+    </header>
+
+    <main id="canvas-container">
+      <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+      <!-- Start / Title Overlay -->
+      <div id="overlay-start" class="overlay active">
+        <div class="overlay-card">
+          <div class="badge">2D ACTION-PUZZLE</div>
+          <h1>HALCYON QUADRUPOLE</h1>
+          <p class="subtitle">
+            Pilot the Resonance Probe through 5 containment chambers.
+            Manipulate quadrupole fields, match polarities, and charge all
+            Receiver Nodes to unlock the Exit Portal.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move Probe</div>
+            <div><kbd>Space</kbd> Switch Polarity</div>
+            <div><kbd>E</kbd> Rotate / Pulse Quadrupole</div>
+            <div><kbd>R</kbd> Restart Chamber</div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-play" class="primary-btn">LAUNCH PROBE</button>
+            <button id="btn-levels" class="secondary-btn">SELECT CHAMBER</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Select Overlay -->
+      <div id="overlay-levels" class="overlay">
+        <div class="overlay-card">
+          <h2>SELECT CHAMBER</h2>
+          <div id="level-grid" class="level-grid"></div>
+          <button id="btn-back-start" class="secondary-btn">BACK</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="overlay">
+        <div class="overlay-card">
+          <h2>CHAMBER PAUSED</h2>
+          <div class="btn-row">
+            <button id="btn-resume" class="primary-btn">RESUME</button>
+            <button id="btn-pause-restart" class="secondary-btn">RESTART</button>
+            <button id="btn-pause-menu" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Overlay -->
+      <div id="overlay-win" class="overlay">
+        <div class="overlay-card">
+          <div class="badge success">RESONANCE ACHIEVED</div>
+          <h2 id="win-title">CHAMBER CLEARED</h2>
+          <p id="win-stats" class="subtitle"></p>
+          <div class="btn-row">
+            <button id="btn-next-level" class="primary-btn">NEXT CHAMBER</button>
+            <button id="btn-win-menu" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over / Hazard Hit Overlay -->
+      <div id="overlay-gameover" class="overlay">
+        <div class="overlay-card">
+          <div class="badge danger">CONTAINMENT BREACH</div>
+          <h2>PROBE DESTROYED</h2>
+          <p class="subtitle">The probe collided with an unstable hazard.</p>
+          <div class="btn-row">
+            <button id="btn-retry" class="primary-btn">RETRY CHAMBER</button>
+            <button id="btn-go-menu" class="secondary-btn">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="footer-hint">
+      <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Move</span>
+      <span><kbd>Space</kbd> Polarity</span>
+      <span><kbd>E</kbd> Pulse Quadrupole</span>
+      <span><kbd>R</kbd> Restart</span>
+      <span><kbd>P</kbd> Pause</span>
+    </footer>
+  </div>
+
+  <script src="scrript.js"></script>
+</body>
+</html>

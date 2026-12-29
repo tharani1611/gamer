@@ -1,0 +1,936 @@
+'use strict';
+
+// ============================================================================
+// HALCYON QUADRUPOLE — 2D Action-Puzzle Engine (HTML5 Canvas + Vanilla JS)
+// ============================================================================
+
+const CANVAS_W = 960;
+const CANVAS_H = 600;
+
+const COLORS = {
+  bg: '#050811',
+  grid: 'rgba(60, 120, 200, 0.08)',
+  wall: '#1a2744',
+  wallBorder: '#324b7a',
+  cyan: '#00f0ff',
+  magenta: '#ff2a85',
+  emerald: '#00ff9d',
+  amber: '#ffb800',
+  danger: '#ff3b5c',
+  white: '#e6f0ff',
+};
+
+// ============================================================================
+// Procedural Web Audio Synthesizer (Zero External Assets)
+// ============================================================================
+class SoundFX {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  playTone(freq, duration, type = 'sine', volume = 0.12, slideTo = null) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    }
+
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  polaritySwitch(isCyan) {
+    this.playTone(isCyan ? 520 : 380, 0.12, 'triangle', 0.12, isCyan ? 780 : 260);
+  }
+
+  pulse() {
+    this.playTone(220, 0.18, 'sine', 0.14, 640);
+  }
+
+  nodeCharge() {
+    this.playTone(440, 0.25, 'sine', 0.15, 880);
+  }
+
+  portalOpen() {
+    this.playTone(330, 0.35, 'triangle', 0.15, 660);
+    setTimeout(() => this.playTone(660, 0.4, 'sine', 0.14, 990), 120);
+  }
+
+  hit() {
+    this.playTone(150, 0.35, 'sawtooth', 0.16, 45);
+  }
+
+  win() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 0.25, 'triangle', 0.13), i * 90);
+    });
+  }
+}
+
+// ============================================================================
+// Particle & Visual Effects System
+// ============================================================================
+class ParticleSystem {
+  constructor() {
+    this.particles = [];
+    this.rings = [];
+  }
+
+  emit(x, y, color, count = 10, speed = 120) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.7) * speed;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 0.35 + Math.random() * 0.3,
+        maxLife: 0.65,
+        color,
+        size: 2 + Math.random() * 2.5,
+      });
+    }
+  }
+
+  ring(x, y, color, maxRadius = 60) {
+    this.rings.push({
+      x,
+      y,
+      radius: 8,
+      maxRadius,
+      life: 0.35,
+      maxLife: 0.35,
+      color,
+    });
+  }
+
+  update(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) this.particles.splice(i, 1);
+    }
+
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i];
+      r.life -= dt;
+      const t = 1 - r.life / r.maxLife;
+      r.radius = 8 + (r.maxRadius - 8) * t;
+      if (r.life <= 0) this.rings.splice(i, 1);
+    }
+  }
+
+  render(ctx) {
+    for (const p of this.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const r of this.rings) {
+      ctx.globalAlpha = Math.max(0, r.life / r.maxLife);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ============================================================================
+// Geometry & Collision Helpers
+// ============================================================================
+function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+  const closestX = Math.max(rx, Math.min(cx, rx + rw));
+  const closestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return dx * dx + dy * dy < cr * cr;
+}
+
+function dist(x1, y1, x2, y2) {
+  return Math.hypot(x2 - x1, y2 - y1);
+}
+
+// ============================================================================
+// Level Definitions (5 Complete Playable Chambers)
+// ============================================================================
+const LEVELS = [
+  {
+    id: 1,
+    name: 'First Resonance',
+    hint: 'Press E near the Quadrupole to rotate its field and guide the orb into the Receiver Node.',
+    playerStart: { x: 120, y: 300 },
+    portal: { x: 840, y: 300 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 24 },
+      { x: 0, y: 576, w: 960, h: 24 },
+      { x: 0, y: 0, w: 24, h: 600 },
+      { x: 936, y: 0, w: 24, h: 600 },
+      { x: 460, y: 24, w: 28, h: 200 },
+      { x: 460, y: 376, w: 28, h: 200 },
+    ],
+    gates: [],
+    emitters: [
+      { x: 160, y: 120, vx: 220, vy: 0, polarity: 1, interval: 2.2 },
+    ],
+    quadrupoles: [
+      { x: 340, y: 120, angle: 0, polarity: 1, rotatable: true },
+    ],
+    nodes: [
+      { x: 340, y: 470, polarity: 1 },
+    ],
+    sentinels: [],
+    hazards: [],
+  },
+  {
+    id: 2,
+    name: 'Dual Polarity',
+    hint: 'Press SPACE to switch between NORTH (+) and SOUTH (-) to pass matching Polarity Gates.',
+    playerStart: { x: 110, y: 300 },
+    portal: { x: 850, y: 300 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 24 },
+      { x: 0, y: 576, w: 960, h: 24 },
+      { x: 0, y: 0, w: 24, h: 600 },
+      { x: 936, y: 0, w: 24, h: 600 },
+      { x: 300, y: 24, w: 24, h: 220 },
+      { x: 300, y: 356, w: 24, h: 220 },
+      { x: 640, y: 24, w: 24, h: 220 },
+      { x: 640, y: 356, w: 24, h: 220 },
+    ],
+    gates: [
+      { x: 300, y: 244, w: 24, h: 112, polarity: 1 },  // Cyan gate
+      { x: 640, y: 244, w: 24, h: 112, polarity: -1 }, // Magenta gate
+    ],
+    emitters: [
+      { x: 480, y: 100, vx: 0, vy: 220, polarity: 1, interval: 2.0 },
+    ],
+    quadrupoles: [
+      { x: 480, y: 300, angle: 0, polarity: 1, rotatable: true },
+    ],
+    nodes: [
+      { x: 180, y: 120, polarity: 1 },
+      { x: 760, y: 480, polarity: -1 },
+    ],
+    sentinels: [],
+    hazards: [],
+  },
+  {
+    id: 3,
+    name: 'Crossfire Chamber',
+    hint: 'Avoid the patrolling Sentinel Drone while aligning both Quadrupoles.',
+    playerStart: { x: 100, y: 500 },
+    portal: { x: 860, y: 100 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 24 },
+      { x: 0, y: 576, w: 960, h: 24 },
+      { x: 0, y: 0, w: 24, h: 600 },
+      { x: 936, y: 0, w: 24, h: 600 },
+      { x: 240, y: 180, w: 24, h: 240 },
+      { x: 700, y: 180, w: 24, h: 240 },
+    ],
+    gates: [
+      { x: 470, y: 24, w: 24, h: 156, polarity: -1 },
+    ],
+    emitters: [
+      { x: 120, y: 100, vx: 240, vy: 0, polarity: 1, interval: 2.1 },
+    ],
+    quadrupoles: [
+      { x: 360, y: 100, angle: 0, polarity: 1, rotatable: true },
+      { x: 360, y: 480, angle: Math.PI / 2, polarity: 1, rotatable: true },
+    ],
+    nodes: [
+      { x: 580, y: 480, polarity: 1 },
+      { x: 820, y: 480, polarity: 1 },
+    ],
+    sentinels: [
+      { x: 480, y: 220, vx: 130, vy: 0, minX: 300, maxX: 660, minY: 220, maxY: 220 },
+      { x: 480, y: 380, vx: -130, vy: 0, minX: 300, maxX: 660, minY: 380, maxY: 380 },
+    ],
+    hazards: [],
+  },
+  {
+    id: 4,
+    name: 'Quadrupole Cascade',
+    hint: 'Chain 3 Quadrupoles around the central barrier. Watch out for plasma beams!',
+    playerStart: { x: 100, y: 300 },
+    portal: { x: 860, y: 300 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 24 },
+      { x: 0, y: 576, w: 960, h: 24 },
+      { x: 0, y: 0, w: 24, h: 600 },
+      { x: 936, y: 0, w: 24, h: 600 },
+      { x: 420, y: 180, w: 120, h: 240 },
+    ],
+    gates: [
+      { x: 740, y: 24, w: 24, h: 200, polarity: 1 },
+      { x: 740, y: 376, w: 24, h: 200, polarity: -1 },
+    ],
+    emitters: [
+      { x: 120, y: 100, vx: 250, vy: 0, polarity: 1, interval: 1.9 },
+    ],
+    quadrupoles: [
+      { x: 300, y: 100, angle: 0, polarity: 1, rotatable: true },
+      { x: 300, y: 500, angle: 0, polarity: 1, rotatable: true },
+      { x: 640, y: 500, angle: 0, polarity: 1, rotatable: true },
+    ],
+    nodes: [
+      { x: 640, y: 100, polarity: 1 },
+      { x: 840, y: 120, polarity: 1 },
+      { x: 840, y: 480, polarity: -1 },
+    ],
+    sentinels: [
+      { x: 200, y: 200, vx: 0, vy: 120, minX: 200, maxX: 200, minY: 160, maxY: 440 },
+    ],
+    hazards: [
+      { x: 420, y: 24, w: 120, h: 18 },
+      { x: 420, y: 558, w: 120, h: 18 },
+    ],
+  },
+  {
+    id: 5,
+    name: 'Halcyon Core',
+    hint: 'Final Chamber: Charge all 4 Receiver Nodes to stabilize the Halcyon Core.',
+    playerStart: { x: 480, y: 300 },
+    portal: { x: 480, y: 76 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 24 },
+      { x: 0, y: 576, w: 960, h: 24 },
+      { x: 0, y: 0, w: 24, h: 600 },
+      { x: 936, y: 0, w: 24, h: 600 },
+      { x: 220, y: 220, w: 24, h: 160 },
+      { x: 716, y: 220, w: 24, h: 160 },
+    ],
+    gates: [
+      { x: 380, y: 140, w: 200, h: 20, polarity: 1 },
+      { x: 380, y: 440, w: 200, h: 20, polarity: -1 },
+    ],
+    emitters: [
+      { x: 100, y: 100, vx: 260, vy: 0, polarity: 1, interval: 1.8 },
+      { x: 860, y: 500, vx: -260, vy: 0, polarity: -1, interval: 1.8 },
+    ],
+    quadrupoles: [
+      { x: 300, y: 100, angle: 0, polarity: 1, rotatable: true },
+      { x: 660, y: 500, angle: 0, polarity: -1, rotatable: true },
+      { x: 120, y: 480, angle: 0, polarity: 1, rotatable: true },
+      { x: 840, y: 120, angle: 0, polarity: -1, rotatable: true },
+    ],
+    nodes: [
+      { x: 120, y: 300, polarity: 1 },
+      { x: 840, y: 300, polarity: -1 },
+      { x: 300, y: 500, polarity: 1 },
+      { x: 660, y: 100, polarity: -1 },
+    ],
+    sentinels: [
+      { x: 300, y: 240, vx: 150, vy: 0, minX: 280, maxX: 680, minY: 240, maxY: 240 },
+      { x: 660, y: 360, vx: -150, vy: 0, minX: 280, maxX: 680, minY: 360, maxY: 360 },
+    ],
+    hazards: [
+      { x: 24, y: 24, w: 18, h: 552 },
+      { x: 918, y: 24, w: 18, h: 552 },
+    ],
+  },
+];
+
+// ============================================================================
+// Main Game Controller
+// ============================================================================
+class HalcyonGame {
+  constructor() {
+    this.canvas = document.getElementById('gameCanvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.sfx = new SoundFX();
+    this.fx = new ParticleSystem();
+
+    this.state = 'MENU'; // MENU, PLAYING, PAUSED, WIN, GAMEOVER
+    this.currentLevelIdx = 0;
+    this.elapsedTime = 0;
+    this.keys = {};
+
+    this.player = {
+      x: 100,
+      y: 300,
+      vx: 0,
+      vy: 0,
+      radius: 14,
+      polarity: 1, // 1 = North (Cyan), -1 = South (Magenta)
+      speed: 280,
+    };
+
+    this.orbs = [];
+    this.quadrupoles = [];
+    this.nodes = [];
+    this.emitters = [];
+    this.sentinels = [];
+    this.portalOpen = false;
+
+    this.bindUI();
+    this.bindInput();
+    this.buildLevelGrid();
+
+    this.lastTime = performance.now();
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  bindUI() {
+    const showOverlay = (id) => {
+      document.querySelectorAll('.overlay').forEach((el) => el.classList.remove('active'));
+      if (id) document.getElementById(id).classList.add('active');
+    };
+    this.showOverlay = showOverlay;
+
+    document.getElementById('btn-play').onclick = () => this.startLevel(0);
+    document.getElementById('btn-levels').onclick = () => showOverlay('overlay-levels');
+    document.getElementById('btn-back-start').onclick = () => showOverlay('overlay-start');
+    document.getElementById('btn-resume').onclick = () => this.togglePause();
+    document.getElementById('btn-pause-restart').onclick = () => this.startLevel(this.currentLevelIdx);
+    document.getElementById('btn-pause-menu').onclick = () => {
+      this.state = 'MENU';
+      showOverlay('overlay-start');
+    };
+    document.getElementById('btn-next-level').onclick = () => {
+      if (this.currentLevelIdx + 1 < LEVELS.length) {
+        this.startLevel(this.currentLevelIdx + 1);
+      } else {
+        this.state = 'MENU';
+        showOverlay('overlay-start');
+      }
+    };
+    document.getElementById('btn-win-menu').onclick = () => {
+      this.state = 'MENU';
+      showOverlay('overlay-start');
+    };
+    document.getElementById('btn-retry').onclick = () => this.startLevel(this.currentLevelIdx);
+    document.getElementById('btn-go-menu').onclick = () => {
+      this.state = 'MENU';
+      showOverlay('overlay-start');
+    };
+
+    document.getElementById('btn-restart').onclick = () => {
+      if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+        this.startLevel(this.currentLevelIdx);
+      }
+    };
+    document.getElementById('btn-pause').onclick = () => this.togglePause();
+    document.getElementById('btn-mute').onclick = (e) => {
+      this.sfx.muted = !this.sfx.muted;
+      e.currentTarget.textContent = this.sfx.muted ? '🔇' : '🔊';
+    };
+  }
+
+  buildLevelGrid() {
+    const grid = document.getElementById('level-grid');
+    grid.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'level-btn';
+      btn.innerHTML = `<span class="lvl-num">0${lvl.id}</span><span class="lvl-name">${lvl.name}</span>`;
+      btn.onclick = () => this.startLevel(idx);
+      grid.appendChild(btn);
+    });
+  }
+
+  bindInput() {
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+        e.preventDefault();
+      }
+      if (!this.keys[code]) {
+        this.keys[code] = true;
+        this.onKeyPress(code);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+    });
+  }
+
+  onKeyPress(code) {
+    if (code === 'KeyP' || code === 'Escape') {
+      if (this.state === 'PLAYING' || this.state === 'PAUSED') this.togglePause();
+      return;
+    }
+    if (code === 'KeyR' && (this.state === 'PLAYING' || this.state === 'PAUSED')) {
+      this.startLevel(this.currentLevelIdx);
+      return;
+    }
+    if (code === 'KeyM') {
+      this.sfx.muted = !this.sfx.muted;
+      document.getElementById('btn-mute').textContent = this.sfx.muted ? '🔇' : '🔊';
+      return;
+    }
+
+    if (this.state !== 'PLAYING') return;
+
+    if (code === 'Space') {
+      this.player.polarity *= -1;
+      const isCyan = this.player.polarity === 1;
+      this.sfx.polaritySwitch(isCyan);
+      this.fx.ring(this.player.x, this.player.y, isCyan ? COLORS.cyan : COLORS.magenta, 45);
+      this.updateHUD();
+    }
+
+    if (code === 'KeyE') {
+      this.pulseNearestQuadrupole();
+    }
+  }
+
+  pulseNearestQuadrupole() {
+    let closest = null;
+    let bestDist = 85;
+    for (const q of this.quadrupoles) {
+      const d = dist(this.player.x, this.player.y, q.x, q.y);
+      if (d < bestDist) {
+        bestDist = d;
+        closest = q;
+      }
+    }
+    if (closest && closest.rotatable) {
+      closest.angle = (closest.angle + Math.PI / 2) % (Math.PI * 2);
+      this.sfx.pulse();
+      this.fx.ring(closest.x, closest.y, COLORS.amber, 55);
+      this.fx.emit(closest.x, closest.y, COLORS.amber, 12, 100);
+    }
+  }
+
+  togglePause() {
+    if (this.state === 'PLAYING') {
+      this.state = 'PAUSED';
+      this.showOverlay('overlay-pause');
+    } else if (this.state === 'PAUSED') {
+      this.state = 'PLAYING';
+      this.showOverlay(null);
+    }
+  }
+
+  startLevel(idx) {
+    this.currentLevelIdx = idx;
+    const lvl = LEVELS[idx];
+    this.elapsedTime = 0;
+    this.portalOpen = false;
+    this.orbs = [];
+    this.fx = new ParticleSystem();
+
+    this.player.x = lvl.playerStart.x;
+    this.player.y = lvl.playerStart.y;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.polarity = 1;
+
+    this.quadrupoles = lvl.quadrupoles.map((q) => ({ ...q }));
+    this.nodes = lvl.nodes.map((n) => ({ ...n, active: false }));
+    this.emitters = lvl.emitters.map((em) => ({ ...em, timer: 0.4 }));
+    this.sentinels = lvl.sentinels.map((s) => ({ ...s, radius: 14 }));
+
+    this.state = 'PLAYING';
+    this.showOverlay(null);
+    this.updateHUD();
+  }
+
+  updateHUD() {
+    const lvl = LEVELS[this.currentLevelIdx];
+    document.getElementById('hud-level').textContent = `0${lvl.id} / 0${LEVELS.length}`;
+
+    const polEl = document.getElementById('hud-polarity');
+    if (this.player.polarity === 1) {
+      polEl.textContent = 'NORTH (+)';
+      polEl.className = 'hud-value polarity-cyan';
+    } else {
+      polEl.textContent = 'SOUTH (-)';
+      polEl.className = 'hud-value polarity-magenta';
+    }
+
+    const activeCount = this.nodes.filter((n) => n.active).length;
+    document.getElementById('hud-nodes').textContent = `${activeCount} / ${this.nodes.length}`;
+
+    const mins = String(Math.floor(this.elapsedTime / 60)).padStart(2, '0');
+    const secs = String(Math.floor(this.elapsedTime % 60)).padStart(2, '0');
+    document.getElementById('hud-time').textContent = `${mins}:${secs}`;
+  }
+
+  loop(now) {
+    const dt = Math.min(0.033, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+
+    if (this.state === 'PLAYING') {
+      this.update(dt);
+    }
+    this.render();
+
+    requestAnimationFrame((t) => this.loop(t));
+  }
+
+  update(dt) {
+    this.elapsedTime += dt;
+    this.updateHUD();
+    this.fx.update(dt);
+
+    const lvl = LEVELS[this.currentLevelIdx];
+
+    // 1. Player Movement
+    let ax = 0;
+    let ay = 0;
+    if (this.keys['KeyW'] || this.keys['ArrowUp']) ay -= 1;
+    if (this.keys['KeyS'] || this.keys['ArrowDown']) ay += 1;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) ax -= 1;
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) ax += 1;
+
+    if (ax !== 0 || ay !== 0) {
+      const len = Math.hypot(ax, ay);
+      ax /= len;
+      ay /= len;
+    }
+
+    this.player.vx = ax * this.player.speed;
+    this.player.vy = ay * this.player.speed;
+
+    const obstacles = [
+      ...lvl.walls,
+      ...lvl.gates.filter((g) => g.polarity !== this.player.polarity),
+    ];
+
+    // Move X
+    this.player.x += this.player.vx * dt;
+    for (const obs of obstacles) {
+      if (circleRectCollide(this.player.x, this.player.y, this.player.radius, obs.x, obs.y, obs.w, obs.h)) {
+        this.player.x -= this.player.vx * dt;
+        break;
+      }
+    }
+
+    // Move Y
+    this.player.y += this.player.vy * dt;
+    for (const obs of obstacles) {
+      if (circleRectCollide(this.player.x, this.player.y, this.player.radius, obs.x, obs.y, obs.w, obs.h)) {
+        this.player.y -= this.player.vy * dt;
+        break;
+      }
+    }
+
+    // 2. Emitters spawn Energy Orbs
+    for (const em of this.emitters) {
+      em.timer -= dt;
+      if (em.timer <= 0) {
+        em.timer = em.interval;
+        this.orbs.push({
+          x: em.x,
+          y: em.y,
+          vx: em.vx,
+          vy: em.vy,
+          polarity: em.polarity,
+          radius: 7,
+          life: 6.0,
+          lastQuad: null,
+        });
+      }
+    }
+
+    // 3. Update Energy Orbs
+    for (let i = this.orbs.length - 1; i >= 0; i--) {
+      const orb = this.orbs[i];
+      orb.x += orb.vx * dt;
+      orb.y += orb.vy * dt;
+      orb.life -= dt;
+
+      if (orb.life <= 0) {
+        this.orbs.splice(i, 1);
+        continue;
+      }
+
+      // Wall collision
+      let hitWall = false;
+      for (const w of lvl.walls) {
+        if (circleRectCollide(orb.x, orb.y, orb.radius, w.x, w.y, w.w, w.h)) {
+          hitWall = true;
+          break;
+        }
+      }
+      if (hitWall) {
+        this.fx.emit(orb.x, orb.y, orb.polarity === 1 ? COLORS.cyan : COLORS.magenta, 6, 80);
+        this.orbs.splice(i, 1);
+        continue;
+      }
+
+      // Quadrupole deflection
+      for (const q of this.quadrupoles) {
+        if (orb.lastQuad !== q && dist(orb.x, orb.y, q.x, q.y) < 22) {
+          orb.lastQuad = q;
+          const speed = Math.hypot(orb.vx, orb.vy);
+          orb.x = q.x;
+          orb.y = q.y;
+          orb.vx = Math.cos(q.angle + Math.PI / 2) * speed;
+          orb.vy = Math.sin(q.angle + Math.PI / 2) * speed;
+          this.fx.emit(q.x, q.y, COLORS.amber, 5, 60);
+        }
+      }
+
+      // Receiver Node activation
+      for (const node of this.nodes) {
+        if (!node.active && dist(orb.x, orb.y, node.x, node.y) < 24) {
+          node.active = true;
+          this.sfx.nodeCharge();
+          this.fx.ring(node.x, node.y, COLORS.emerald, 60);
+          this.fx.emit(node.x, node.y, COLORS.emerald, 16, 130);
+          this.orbs.splice(i, 1);
+
+          if (this.nodes.every((n) => n.active) && !this.portalOpen) {
+            this.portalOpen = true;
+            this.sfx.portalOpen();
+            this.fx.ring(lvl.portal.x, lvl.portal.y, COLORS.emerald, 90);
+          }
+          break;
+        }
+      }
+    }
+
+    // 4. Sentinels & Hazards
+    for (const s of this.sentinels) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      if (s.x < s.minX || s.x > s.maxX) s.vx *= -1;
+      if (s.y < s.minY || s.y > s.maxY) s.vy *= -1;
+
+      if (dist(this.player.x, this.player.y, s.x, s.y) < this.player.radius + s.radius) {
+        this.triggerGameOver();
+        return;
+      }
+    }
+
+    for (const h of lvl.hazards) {
+      if (circleRectCollide(this.player.x, this.player.y, this.player.radius, h.x, h.y, h.w, h.h)) {
+        this.triggerGameOver();
+        return;
+      }
+    }
+
+    // 5. Exit Portal Check
+    if (this.portalOpen && dist(this.player.x, this.player.y, lvl.portal.x, lvl.portal.y) < 28) {
+      this.triggerWin();
+    }
+  }
+
+  triggerGameOver() {
+    this.state = 'GAMEOVER';
+    this.sfx.hit();
+    this.fx.emit(this.player.x, this.player.y, COLORS.danger, 24, 180);
+    this.showOverlay('overlay-gameover');
+  }
+
+  triggerWin() {
+    this.state = 'WIN';
+    this.sfx.win();
+    const lvl = LEVELS[this.currentLevelIdx];
+    const isFinal = this.currentLevelIdx === LEVELS.length - 1;
+    document.getElementById('win-title').textContent = isFinal
+      ? 'HALCYON CORE STABILIZED!'
+      : `CHAMBER 0${lvl.id} CLEARED`;
+    document.getElementById('win-stats').textContent = `Time: ${document.getElementById('hud-time').textContent} — ${lvl.name}`;
+    document.getElementById('btn-next-level').textContent = isFinal ? 'PLAY AGAIN' : 'NEXT CHAMBER';
+    this.showOverlay('overlay-win');
+  }
+
+  render() {
+    const ctx = this.ctx;
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    // Subtle background grid
+    ctx.strokeStyle = COLORS.grid;
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= CANVAS_W; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, CANVAS_H);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= CANVAS_H; y += 40) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(CANVAS_W, y);
+      ctx.stroke();
+    }
+
+    const lvl = LEVELS[this.currentLevelIdx];
+
+    // Walls
+    for (const w of lvl.walls) {
+      ctx.fillStyle = COLORS.wall;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = COLORS.wallBorder;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+    }
+
+    // Polarity Gates
+    for (const g of lvl.gates) {
+      const col = g.polarity === 1 ? COLORS.cyan : COLORS.magenta;
+      const passable = g.polarity === this.player.polarity;
+      ctx.save();
+      ctx.globalAlpha = passable ? 0.25 : 0.85;
+      ctx.fillStyle = col;
+      ctx.fillRect(g.x, g.y, g.w, g.h);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(g.x, g.y, g.w, g.h);
+      ctx.restore();
+    }
+
+    // Hazards
+    for (const h of lvl.hazards) {
+      ctx.fillStyle = 'rgba(255, 59, 92, 0.35)';
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+      ctx.strokeStyle = COLORS.danger;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(h.x, h.y, h.w, h.h);
+    }
+
+    // Exit Portal
+    const pCol = this.portalOpen ? COLORS.emerald : '#3a4b6e';
+    ctx.save();
+    ctx.strokeStyle = pCol;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(lvl.portal.x, lvl.portal.y, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    if (this.portalOpen) {
+      ctx.fillStyle = 'rgba(0, 255, 157, 0.18)';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Emitters
+    for (const em of this.emitters) {
+      const col = em.polarity === 1 ? COLORS.cyan : COLORS.magenta;
+      ctx.fillStyle = '#121c33';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(em.x, em.y, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Quadrupoles (4-pole cores)
+    for (const q of this.quadrupoles) {
+      ctx.save();
+      ctx.translate(q.x, q.y);
+      ctx.rotate(q.angle);
+      ctx.strokeStyle = COLORS.amber;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Direction arrow
+      ctx.fillStyle = COLORS.amber;
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.lineTo(-6, 4);
+      ctx.lineTo(6, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Receiver Nodes
+    for (const n of this.nodes) {
+      const col = n.active ? COLORS.emerald : '#4a5c80';
+      ctx.fillStyle = n.active ? 'rgba(0, 255, 157, 0.25)' : 'rgba(20, 30, 50, 0.8)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Energy Orbs
+    for (const orb of this.orbs) {
+      const col = orb.polarity === 1 ? COLORS.cyan : COLORS.magenta;
+      ctx.fillStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Sentinels
+    for (const s of this.sentinels) {
+      ctx.fillStyle = COLORS.danger;
+      ctx.shadowColor = COLORS.danger;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Player Probe
+    const playerCol = this.player.polarity === 1 ? COLORS.cyan : COLORS.magenta;
+    ctx.fillStyle = playerCol;
+    ctx.shadowColor = playerCol;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(this.player.x, this.player.y, this.player.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(this.player.x, this.player.y, this.player.radius - 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Particles
+    this.fx.render(ctx);
+
+    // Level Hint Banner
+    if (this.state === 'PLAYING' && lvl.hint) {
+      ctx.fillStyle = 'rgba(230, 240, 255, 0.72)';
+      ctx.font = '13px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(lvl.hint, CANVAS_W / 2, CANVAS_H - 34);
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  new HalcyonGame();
+});
