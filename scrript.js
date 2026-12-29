@@ -345,7 +345,8 @@ const LEVELS = [
   {
     id: 4,
     name: 'Quadrupole Cascade',
-    hint: 'Chain 3 Quadrupoles around the central barrier. Watch out for plasma beams!',
+    hint: 'Time your room transitions through polarity gates, dodge stronger moon-tide eddies, and chain 4 Quadrupoles.',
+    reward: 'Abyssal Cascade Badge (+400 Energy)',
     playerStart: { x: 100, y: 300 },
     portal: { x: 860, y: 300 },
     walls: [
@@ -366,14 +367,34 @@ const LEVELS = [
       { x: 300, y: 100, angle: 0, polarity: 1, rotatable: true },
       { x: 300, y: 500, angle: 0, polarity: 1, rotatable: true },
       { x: 640, y: 500, angle: 0, polarity: 1, rotatable: true },
+      { x: 640, y: 180, angle: Math.PI / 2, polarity: -1, rotatable: true },
     ],
     nodes: [
       { x: 640, y: 100, polarity: 1 },
       { x: 840, y: 120, polarity: 1 },
       { x: 840, y: 480, polarity: -1 },
     ],
+    tubes: [
+      {
+        points: [
+          { x: 340, y: 480 },
+          { x: 480, y: 520 },
+          { x: 600, y: 480 },
+        ],
+        polarity: 1,
+      },
+      {
+        points: [
+          { x: 680, y: 140 },
+          { x: 760, y: 100 },
+          { x: 820, y: 120 },
+        ],
+        polarity: 1,
+      },
+    ],
     sentinels: [
-      { x: 200, y: 200, vx: 0, vy: 120, minX: 200, maxX: 200, minY: 160, maxY: 440 },
+      { x: 200, y: 200, vx: 0, vy: 155, minX: 200, maxX: 200, minY: 140, maxY: 460 },
+      { x: 600, y: 340, vx: 0, vy: -155, minX: 600, maxX: 600, minY: 140, maxY: 460 },
     ],
     hazards: [
       { x: 420, y: 24, w: 120, h: 18 },
