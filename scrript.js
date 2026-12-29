@@ -1127,6 +1127,18 @@ class HalcyonGame {
     const activeCount = this.nodes.filter((n) => n.active).length;
     document.getElementById('hud-nodes').textContent = `${activeCount} / ${this.nodes.length}`;
 
+    const polesEl = document.getElementById('hud-poles');
+    if (polesEl) {
+      const activePoles = this.quadrupoles.reduce((sum, q) => sum + q.poles.filter(Boolean).length, 0);
+      polesEl.textContent = `${activePoles} ACTIVE`;
+    }
+
+    const ionsEl = document.getElementById('hud-ions');
+    if (ionsEl) {
+      const focusedIons = this.orbs.filter((o) => o.focused).length;
+      ionsEl.textContent = `${this.orbs.length} (${focusedIons} FOC)`;
+    }
+
     const scoreEl = document.getElementById('hud-score');
     if (scoreEl) scoreEl.textContent = String(this.score).padStart(4, '0');
 
