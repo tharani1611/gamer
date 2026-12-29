@@ -283,7 +283,8 @@ const LEVELS = [
   {
     id: 3,
     name: 'Crossfire Chamber',
-    hint: 'Avoid the patrolling Sentinel Drone while aligning both Quadrupoles.',
+    hint: 'Coordinate 4 Quadrupoles to route dual ion streams through interconnected winding tubes while dodging eddies.',
+    reward: 'Crossfire Resonance Badge (+300 Energy)',
     playerStart: { x: 100, y: 500 },
     portal: { x: 860, y: 100 },
     walls: [
@@ -296,32 +297,48 @@ const LEVELS = [
     ],
     gates: [
       { x: 470, y: 24, w: 24, h: 156, polarity: -1 },
+      { x: 470, y: 420, w: 24, h: 156, polarity: 1 },
     ],
     emitters: [
       { x: 120, y: 100, vx: 240, vy: 0, polarity: 1, interval: 2.1 },
+      { x: 840, y: 500, vx: -240, vy: 0, polarity: -1, interval: 2.3 },
     ],
     quadrupoles: [
       { x: 360, y: 100, angle: 0, polarity: 1, rotatable: true },
       { x: 360, y: 480, angle: Math.PI / 2, polarity: 1, rotatable: true },
+      { x: 600, y: 100, angle: Math.PI, polarity: -1, rotatable: true },
+      { x: 600, y: 480, angle: Math.PI * 1.5, polarity: -1, rotatable: true },
     ],
     nodes: [
-      { x: 580, y: 480, polarity: 1 },
-      { x: 820, y: 480, polarity: 1 },
+      { x: 580, y: 300, polarity: 1 },
+      { x: 820, y: 400, polarity: -1 },
+      { x: 140, y: 300, polarity: 1 },
     ],
     sentinels: [
-      { x: 480, y: 220, vx: 130, vy: 0, minX: 300, maxX: 660, minY: 220, maxY: 220 },
-      { x: 480, y: 380, vx: -130, vy: 0, minX: 300, maxX: 660, minY: 380, maxY: 380 },
+      { x: 480, y: 220, vx: 140, vy: 0, minX: 290, maxX: 670, minY: 220, maxY: 220 },
+      { x: 480, y: 380, vx: -140, vy: 0, minX: 290, maxX: 670, minY: 380, maxY: 380 },
     ],
-    hazards: [],
+    hazards: [
+      { x: 460, y: 280, w: 40, h: 40 },
+    ],
     tubes: [
       {
         points: [
-          { x: 580, y: 120 },
-          { x: 640, y: 160 },
-          { x: 640, y: 300 },
-          { x: 580, y: 340 },
+          { x: 360, y: 200 },
+          { x: 420, y: 250 },
+          { x: 520, y: 250 },
+          { x: 560, y: 300 },
         ],
         polarity: 1,
+      },
+      {
+        points: [
+          { x: 600, y: 400 },
+          { x: 660, y: 350 },
+          { x: 760, y: 350 },
+          { x: 800, y: 400 },
+        ],
+        polarity: -1,
       },
     ],
   },
