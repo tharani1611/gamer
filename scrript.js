@@ -895,7 +895,14 @@ class HalcyonGame {
       this.returnToState = 'MENU';
       showOverlay('overlay-instructions');
     };
-    document.getElementById('btn-settings').onclick = () => showOverlay('overlay-settings');
+    document.getElementById('btn-settings').onclick = () => {
+      this.settingsReturnOverlay = 'overlay-start';
+      showOverlay('overlay-settings');
+    };
+    document.getElementById('btn-pause-settings').onclick = () => {
+      this.settingsReturnOverlay = 'overlay-pause';
+      showOverlay('overlay-settings');
+    };
     document.getElementById('btn-back-start').onclick = () => showOverlay('overlay-start');
     document.getElementById('btn-back-instructions').onclick = () => {
       if (this.returnToState === 'PLAYING') {
@@ -905,7 +912,7 @@ class HalcyonGame {
         showOverlay('overlay-start');
       }
     };
-    document.getElementById('btn-back-settings').onclick = () => showOverlay('overlay-start');
+    document.getElementById('btn-back-settings').onclick = () => showOverlay(this.settingsReturnOverlay || 'overlay-start');
 
     const soundCheckbox = document.getElementById('setting-sound');
     soundCheckbox.onchange = (e) => {
