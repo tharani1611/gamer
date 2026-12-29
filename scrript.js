@@ -191,7 +191,8 @@ const LEVELS = [
   {
     id: 1,
     name: 'First Resonance',
-    hint: 'Press E near the Quadrupole to rotate its field and guide the orb into the Receiver Node.',
+    hint: 'Press E or Click a Quadrupole to focus drifting ions through the winding tube and charge both nodes.',
+    reward: 'Tidepool Resonance Badge Unlocked (+100 Energy)',
     playerStart: { x: 120, y: 300 },
     portal: { x: 840, y: 300 },
     walls: [
@@ -199,18 +200,31 @@ const LEVELS = [
       { x: 0, y: 576, w: 960, h: 24 },
       { x: 0, y: 0, w: 24, h: 600 },
       { x: 936, y: 0, w: 24, h: 600 },
-      { x: 460, y: 24, w: 28, h: 200 },
-      { x: 460, y: 376, w: 28, h: 200 },
+      { x: 460, y: 24, w: 28, h: 160 },
+      { x: 460, y: 416, w: 28, h: 160 },
     ],
     gates: [],
     emitters: [
-      { x: 160, y: 120, vx: 220, vy: 0, polarity: 1, interval: 2.2 },
+      { x: 140, y: 140, vx: 220, vy: 0, polarity: 1, interval: 2.0 },
     ],
     quadrupoles: [
-      { x: 340, y: 120, angle: 0, polarity: 1, rotatable: true },
+      { x: 340, y: 140, angle: 0, polarity: 1, rotatable: true },
+      { x: 340, y: 460, angle: Math.PI * 1.5, polarity: 1, rotatable: true },
     ],
     nodes: [
-      { x: 340, y: 470, polarity: 1 },
+      { x: 340, y: 340, polarity: 1 },
+      { x: 740, y: 460, polarity: 1 },
+    ],
+    tubes: [
+      {
+        points: [
+          { x: 500, y: 460 },
+          { x: 570, y: 400 },
+          { x: 640, y: 460 },
+          { x: 700, y: 460 },
+        ],
+        polarity: 1,
+      },
     ],
     sentinels: [],
     hazards: [],
@@ -1151,7 +1165,8 @@ class HalcyonGame {
     document.getElementById('win-title').textContent = isFinal
       ? 'HALCYON CORE STABILIZED!'
       : `CHAMBER 0${lvl.id} CLEARED`;
-    document.getElementById('win-stats').textContent = `Time: ${document.getElementById('hud-time').textContent} — ${lvl.name}`;
+    const rewardText = lvl.reward ? ` • ${lvl.reward}` : '';
+    document.getElementById('win-stats').textContent = `Time: ${document.getElementById('hud-time').textContent} — ${lvl.name}${rewardText}`;
     document.getElementById('btn-next-level').textContent = isFinal ? 'PLAY AGAIN' : 'NEXT CHAMBER';
     this.showOverlay('overlay-win');
   }
