@@ -366,31 +366,122 @@ const LEVELS = [
 ];
 
 // ============================================================================
-// Animated Underwater Background (Main Menu)
+// Sheltered Cove Tidepool Environment (Optimized Offscreen Cache + Live FX)
 // ============================================================================
 class UnderwaterBackground {
   constructor() {
     this.time = 0;
-    this.bubbles = Array.from({ length: 42 }, () => this.createBubble(true));
-    this.plankton = Array.from({ length: 30 }, () => ({
+    this.bubbles = Array.from({ length: 45 }, () => this.createBubble(true));
+    this.plankton = Array.from({ length: 34 }, () => ({
       x: Math.random() * CANVAS_W,
       y: Math.random() * CANVAS_H,
-      r: 1 + Math.random() * 1.8,
+      r: 1.2 + Math.random() * 2.0,
       vx: (Math.random() - 0.5) * 14,
       vy: -4 - Math.random() * 10,
       phase: Math.random() * Math.PI * 2,
+      hue: Math.random() > 0.35 ? '20, 241, 217' : '0, 210, 255',
     }));
+
+    // Pre-render static cove rocks, coral, and winding tubes to an offscreen canvas
+    this.staticLayer = document.createElement('canvas');
+    this.staticLayer.width = CANVAS_W;
+    this.staticLayer.height = CANVAS_H;
+    this.buildStaticLayer(this.staticLayer.getContext('2d'));
+  }
+
+  buildStaticLayer(ctx) {
+    // 1. Deep cove seawater gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+    grad.addColorStop(0, '#073454');
+    grad.addColorStop(0.45, '#041d34');
+    grad.addColorStop(1, '#020b16');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    // 2. Winding bioluminescent tubes in the background
+    ctx.save();
+    ctx.lineCap = 'round';
+    const tubes = [
+      { pts: [[0, 440], [180, 390], [340, 470], [560, 410], [780, 460], [960, 420]], w: 14, col: 'rgba(20, 241, 217, 0.14)' },
+      { pts: [[0, 180], [140, 230], [290, 160], [490, 220], [710, 150], [960, 200]], w: 10, col: 'rgba(0, 210, 255, 0.12)' },
+    ];
+    for (const t of tubes) {
+      ctx.strokeStyle = t.col;
+      ctx.lineWidth = t.w;
+      ctx.beginPath();
+      ctx.moveTo(t.pts[0][0], t.pts[0][1]);
+      for (let i = 1; i < t.pts.length - 1; i++) {
+        const xc = (t.pts[i][0] + t.pts[i + 1][0]) / 2;
+        const yc = (t.pts[i][1] + t.pts[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(t.pts[i][0], t.pts[i][1], xc, yc);
+      }
+      ctx.stroke();
+
+      // Inner tube highlight
+      ctx.strokeStyle = 'rgba(166, 255, 246, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Sheltered cove underwater rocks (back & front silhouettes)
+    ctx.fillStyle = '#031324';
+    ctx.beginPath();
+    ctx.moveTo(0, CANVAS_H);
+    ctx.lineTo(0, 490);
+    ctx.quadraticCurveTo(120, 440, 240, 505);
+    ctx.quadraticCurveTo(380, 550, 510, 485);
+    ctx.quadraticCurveTo(680, 430, 820, 500);
+    ctx.quadraticCurveTo(900, 530, CANVAS_W, 475);
+    ctx.lineTo(CANVAS_W, CANVAS_H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Foreground rock ledges
+    ctx.fillStyle = '#020c18';
+    ctx.beginPath();
+    ctx.moveTo(0, CANVAS_H);
+    ctx.lineTo(0, 540);
+    ctx.quadraticCurveTo(160, 515, 310, 555);
+    ctx.quadraticCurveTo(490, 585, 670, 535);
+    ctx.quadraticCurveTo(840, 500, CANVAS_W, 545);
+    ctx.lineTo(CANVAS_W, CANVAS_H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Coral clusters along the seabed
+    const corals = [
+      { x: 95, y: 525, h: 42, col: '#ff4d8d' },
+      { x: 120, y: 530, h: 30, col: '#14f1d9' },
+      { x: 265, y: 545, h: 36, col: '#ffb800' },
+      { x: 690, y: 530, h: 44, col: '#14f1d9' },
+      { x: 720, y: 535, h: 32, col: '#ff4d8d' },
+      { x: 865, y: 520, h: 38, col: '#00d2ff' },
+    ];
+    for (const c of corals) {
+      ctx.strokeStyle = c.col;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(c.x, c.y);
+      ctx.quadraticCurveTo(c.x - 10, c.y - c.h * 0.6, c.x - 14, c.y - c.h);
+      ctx.moveTo(c.x, c.y - c.h * 0.35);
+      ctx.quadraticCurveTo(c.x + 12, c.y - c.h * 0.7, c.x + 10, c.y - c.h * 0.95);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   createBubble(randomY = false) {
     return {
       x: Math.random() * CANVAS_W,
       y: randomY ? Math.random() * CANVAS_H : CANVAS_H + 20,
-      r: 2 + Math.random() * 7,
+      r: 2 + Math.random() * 6.5,
       speed: 22 + Math.random() * 48,
       sway: 0.6 + Math.random() * 1.4,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.18 + Math.random() * 0.35,
+      alpha: 0.2 + Math.random() * 0.38,
     };
   }
 
@@ -413,22 +504,29 @@ class UnderwaterBackground {
   }
 
   render(ctx, causticsEnabled = true) {
-    const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
-    grad.addColorStop(0, '#04233d');
-    grad.addColorStop(0.5, '#031528');
-    grad.addColorStop(1, '#020914');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    // Blit pre-rendered static cove rocks, coral, and winding tubes
+    ctx.drawImage(this.staticLayer, 0, 0);
 
     if (!causticsEnabled) return;
 
-    // Volumetric light rays from the ocean surface
+    // Animated seawater surface shimmer
     ctx.save();
+    ctx.strokeStyle = 'rgba(125, 249, 255, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= CANVAS_W; x += 24) {
+      const y = 14 + Math.sin(x * 0.02 + this.time * 1.8) * 4;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Volumetric light rays from the ocean surface
     for (let i = 0; i < 5; i++) {
-      const baseX = 120 + i * 190 + Math.sin(this.time * 0.4 + i) * 35;
+      const baseX = 110 + i * 195 + Math.sin(this.time * 0.4 + i) * 35;
       const rayGrad = ctx.createLinearGradient(baseX, 0, baseX + 90, CANVAS_H * 0.85);
-      rayGrad.addColorStop(0, 'rgba(0, 229, 255, 0.11)');
-      rayGrad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      rayGrad.addColorStop(0, 'rgba(20, 241, 217, 0.11)');
+      rayGrad.addColorStop(1, 'rgba(20, 241, 217, 0)');
       ctx.fillStyle = rayGrad;
       ctx.beginPath();
       ctx.moveTo(baseX - 30, 0);
@@ -440,19 +538,19 @@ class UnderwaterBackground {
     }
     ctx.restore();
 
-    // Bioluminescent plankton
+    // Glowing bioluminescent particles
     for (const p of this.plankton) {
-      const pulse = 0.35 + 0.35 * Math.sin(this.time * 2 + p.phase);
-      ctx.fillStyle = `rgba(46, 242, 194, ${pulse})`;
+      const pulse = 0.35 + 0.4 * Math.sin(this.time * 2.2 + p.phase);
+      ctx.fillStyle = `rgba(${p.hue}, ${pulse})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Rising bubbles
+    // Rising bubbles with specular highlight
     for (const b of this.bubbles) {
-      ctx.strokeStyle = `rgba(125, 249, 255, ${b.alpha})`;
-      ctx.fillStyle = `rgba(0, 229, 255, ${b.alpha * 0.25})`;
+      ctx.strokeStyle = `rgba(166, 255, 246, ${b.alpha})`;
+      ctx.fillStyle = `rgba(0, 210, 255, ${b.alpha * 0.22})`;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
