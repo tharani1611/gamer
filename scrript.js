@@ -576,6 +576,7 @@ class HalcyonGame {
     this.currentLevelIdx = 0;
     this.elapsedTime = 0;
     this.keys = {};
+    this.mouse = { x: 0, y: 0, hoveredQuad: null };
 
     this.player = {
       x: 100,
@@ -690,6 +691,36 @@ class HalcyonGame {
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
     });
+
+    // Mouse Controls: Hover highlight, Left-Click to operate Quadrupole, Right-Click to switch polarity
+    this.canvas.addEventListener('mousemove', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.mouse.x = ((e.clientX - rect.left) / rect.width) * CANVAS_W;
+      this.mouse.y = ((e.clientY - rect.top) / rect.height) * CANVAS_H;
+
+      if (this.state === 'PLAYING') {
+        this.mouse.hoveredQuad = this.quadrupoles.find(
+          (q) => q.rotatable && dist(this.mouse.x, this.mouse.y, q.x, q.y) < 32
+        ) || null;
+        this.canvas.style.cursor = this.mouse.hoveredQuad ? 'pointer' : 'crosshair';
+      } else {
+        this.mouse.hoveredQuad = null;
+        this.canvas.style.cursor = 'default';
+      }
+    });
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      if (this.state !== 'PLAYING') return;
+      if (e.button === 0) {
+        if (this.mouse.hoveredQuad) {
+          this.operateQuadrupole(this.mouse.hoveredQuad);
+        }
+      } else if (e.button === 2) {
+        this.switchPolarity();
+      }
+    });
+
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   onKeyPress(code) {
@@ -710,16 +741,28 @@ class HalcyonGame {
     if (this.state !== 'PLAYING') return;
 
     if (code === 'Space') {
-      this.player.polarity *= -1;
-      const isCyan = this.player.polarity === 1;
-      this.sfx.polaritySwitch(isCyan);
-      this.fx.ring(this.player.x, this.player.y, isCyan ? COLORS.cyan : COLORS.magenta, 45);
-      this.updateHUD();
+      this.switchPolarity();
     }
 
     if (code === 'KeyE') {
       this.pulseNearestQuadrupole();
     }
+  }
+
+  switchPolarity() {
+    this.player.polarity *= -1;
+    const isCyan = this.player.polarity === 1;
+    this.sfx.polaritySwitch(isCyan);
+    this.fx.ring(this.player.x, this.player.y, isCyan ? COLORS.cyan : COLORS.magenta, 45);
+    this.updateHUD();
+  }
+
+  operateQuadrupole(q) {
+    if (!q || !q.rotatable) return;
+    q.angle = (q.angle + Math.PI / 2) % (Math.PI * 2);
+    this.sfx.pulse();
+    this.fx.ring(q.x, q.y, COLORS.amber, 58);
+    this.fx.emit(q.x, q.y, COLORS.amber, 14, 110);
   }
 
   pulseNearestQuadrupole() {
@@ -732,11 +775,8 @@ class HalcyonGame {
         closest = q;
       }
     }
-    if (closest && closest.rotatable) {
-      closest.angle = (closest.angle + Math.PI / 2) % (Math.PI * 2);
-      this.sfx.pulse();
-      this.fx.ring(closest.x, closest.y, COLORS.amber, 55);
-      this.fx.emit(closest.x, closest.y, COLORS.amber, 12, 100);
+    if (closest) {
+      this.operateQuadrupole(closest);
     }
   }
 
@@ -855,6 +895,10 @@ class HalcyonGame {
         break;
       }
     }
+
+    // Strict canvas movement boundaries
+    this.player.x = Math.max(this.player.radius, Math.min(CANVAS_W - this.player.radius, this.player.x));
+    this.player.y = Math.max(this.player.radius, Math.min(CANVAS_H - this.player.radius, this.player.y));
 
     // 2. Emitters spawn Energy Orbs
     for (const em of this.emitters) {
@@ -1064,8 +1108,22 @@ class HalcyonGame {
       ctx.stroke();
     }
 
-    // Quadrupoles (4-pole cores)
+    // Quadrupoles (4-pole tidepool-eddy rigs)
     for (const q of this.quadrupoles) {
+      const inRange = dist(this.player.x, this.player.y, q.x, q.y) < 85;
+      const isHovered = this.mouse.hoveredQuad === q;
+
+      if (inRange || isHovered) {
+        ctx.save();
+        ctx.strokeStyle = isHovered ? COLORS.cyan : 'rgba(255, 184, 0, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(q.x, q.y);
       ctx.rotate(q.angle);
