@@ -969,6 +969,13 @@ class HalcyonGame {
       }
     };
     document.getElementById('btn-pause').onclick = () => this.togglePause();
+    document.getElementById('btn-fullscreen').onclick = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
     document.getElementById('btn-help').onclick = () => {
       if (this.state === 'PLAYING') {
         this.returnToState = 'PLAYING';
