@@ -421,16 +421,16 @@ kbd {
 /* Level Select Grid */
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
   gap: var(--space-sm);
   margin-bottom: var(--space-lg);
 }
 
 .level-btn {
-  background: rgba(8, 32, 58, 0.65);
+  background: linear-gradient(155deg, rgba(10, 42, 74, 0.72), rgba(4, 18, 36, 0.88));
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 12px 6px;
+  border-radius: var(--radius-md);
+  padding: 12px 8px;
   color: var(--text-main);
   cursor: pointer;
   display: flex;
@@ -441,24 +441,52 @@ kbd {
     transform 0.18s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth);
 }
 
-.level-btn:hover {
+.level-btn:not(.locked):hover {
   border-color: var(--turquoise);
-  background: rgba(20, 241, 217, 0.14);
-  box-shadow: 0 6px 18px rgba(20, 241, 217, 0.25);
-  transform: translateY(-2px);
+  background: rgba(20, 241, 217, 0.16);
+  box-shadow: 0 8px 22px rgba(20, 241, 217, 0.28);
+  transform: translateY(-3px);
+}
+
+.level-btn.completed {
+  border-color: rgba(0, 255, 170, 0.45);
+}
+
+.level-btn.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
 }
 
 .level-btn .lvl-num {
   font-family: var(--font-mono);
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 1.2rem;
+  font-weight: 800;
   color: var(--turquoise);
 }
 
 .level-btn .lvl-name {
-  font-size: 0.68rem;
-  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-main);
   text-align: center;
+}
+
+.level-btn .lvl-diff {
+  font-size: 0.64rem;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--aqua);
+}
+
+.level-btn .lvl-status {
+  font-size: 0.66rem;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+.level-btn.completed .lvl-status {
+  color: var(--emerald);
 }
 
 /* Footer */

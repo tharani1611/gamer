@@ -917,15 +917,21 @@ class HalcyonGame {
   buildLevelGrid() {
     const grid = document.getElementById('level-grid');
     grid.innerHTML = '';
+    const difficulties = ['Intro', 'Easy', 'Medium', 'Hard', 'Expert', 'Master', 'Grandmaster'];
     LEVELS.forEach((lvl, idx) => {
       const locked = idx > this.unlockedIdx;
       const completed = this.completedIds.has(lvl.id);
+      const diff = difficulties[idx] || 'Challenge';
       const btn = document.createElement('button');
-      btn.className = 'level-btn';
+      btn.className = `level-btn${locked ? ' locked' : ''}${completed ? ' completed' : ''}`;
       btn.disabled = locked;
-      if (locked) btn.style.opacity = '0.45';
-      const statusIcon = locked ? '🔒' : completed ? '✓' : '';
-      btn.innerHTML = `<span class="lvl-num">0${lvl.id} ${statusIcon}</span><span class="lvl-name">${lvl.name}</span>`;
+      const statusText = locked ? '🔒 Locked' : completed ? '✓ Cleared' : '▶ Ready';
+      btn.innerHTML = `
+        <span class="lvl-num">0${lvl.id}</span>
+        <span class="lvl-name">${lvl.name}</span>
+        <span class="lvl-diff">${diff}</span>
+        <span class="lvl-status">${statusText}</span>
+      `;
       btn.onclick = () => {
         if (!locked) this.startLevel(idx);
       };
