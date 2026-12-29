@@ -1082,6 +1082,23 @@ class HalcyonGame {
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // Touch support for tablets & mobile devices
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (this.state !== 'PLAYING' || e.touches.length === 0) return;
+      const touch = e.touches[0];
+      const rect = this.canvas.getBoundingClientRect();
+      const tx = ((touch.clientX - rect.left) / rect.width) * CANVAS_W;
+      const ty = ((touch.clientY - rect.top) / rect.height) * CANVAS_H;
+      const tappedQuad = this.quadrupoles.find(
+        (q) => q.rotatable && dist(tx, ty, q.x, q.y) < 36
+      );
+      if (tappedQuad) {
+        this.operateQuadrupole(tappedQuad);
+      } else {
+        this.fx.ring(tx, ty, 'rgba(20, 241, 217, 0.45)', 28);
+      }
+    }, { passive: true });
   }
 
   onKeyPress(code) {
