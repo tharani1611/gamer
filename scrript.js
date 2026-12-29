@@ -759,7 +759,11 @@ class HalcyonGame {
 
   operateQuadrupole(q) {
     if (!q || !q.rotatable) return;
+    // Rotate active 4-pole field clockwise
     q.angle = (q.angle + Math.PI / 2) % (Math.PI * 2);
+    const last = q.poles.pop();
+    q.poles.unshift(last);
+    q.pulseAnim = 1.0;
     this.sfx.pulse();
     this.fx.ring(q.x, q.y, COLORS.amber, 58);
     this.fx.emit(q.x, q.y, COLORS.amber, 14, 110);
@@ -804,7 +808,12 @@ class HalcyonGame {
     this.player.vy = 0;
     this.player.polarity = 1;
 
-    this.quadrupoles = lvl.quadrupoles.map((q) => ({ ...q }));
+    this.quadrupoles = lvl.quadrupoles.map((q) => {
+      const dirIdx = Math.round(((q.angle || 0) / (Math.PI / 2)) % 4);
+      const poles = [false, false, false, false];
+      poles[dirIdx] = true;
+      return { ...q, poles, pulseAnim: 0 };
+    });
     this.nodes = lvl.nodes.map((n) => ({ ...n, active: false }));
     this.emitters = lvl.emitters.map((em) => ({ ...em, timer: 0.4 }));
     this.sentinels = lvl.sentinels.map((s) => ({ ...s, radius: 14 }));
@@ -899,6 +908,11 @@ class HalcyonGame {
     // Strict canvas movement boundaries
     this.player.x = Math.max(this.player.radius, Math.min(CANVAS_W - this.player.radius, this.player.x));
     this.player.y = Math.max(this.player.radius, Math.min(CANVAS_H - this.player.radius, this.player.y));
+
+    // 1b. Animate Quadrupole pole transitions
+    for (const q of this.quadrupoles) {
+      if (q.pulseAnim > 0) q.pulseAnim = Math.max(0, q.pulseAnim - dt * 3);
+    }
 
     // 2. Emitters spawn Energy Orbs
     for (const em of this.emitters) {
@@ -1108,7 +1122,14 @@ class HalcyonGame {
       ctx.stroke();
     }
 
-    // Quadrupoles (4-pole tidepool-eddy rigs)
+    // Quadrupoles (4-pole tidepool-eddy rigs with independently controlled poles)
+    const poleOffsets = [
+      { dx: 0, dy: 20 },   // South / Down (angle 0)
+      { dx: -20, dy: 0 },  // West / Left (angle PI/2)
+      { dx: 0, dy: -20 },  // North / Up (angle PI)
+      { dx: 20, dy: 0 },   // East / Right (angle 3PI/2)
+    ];
+
     for (const q of this.quadrupoles) {
       const inRange = dist(this.player.x, this.player.y, q.x, q.y) < 85;
       const isHovered = this.mouse.hoveredQuad === q;
@@ -1119,28 +1140,38 @@ class HalcyonGame {
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.arc(q.x, q.y, 26, 0, Math.PI * 2);
+        ctx.arc(q.x, q.y, 30, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
+      // Central core ring
       ctx.save();
-      ctx.translate(q.x, q.y);
-      ctx.rotate(q.angle);
-      ctx.strokeStyle = COLORS.amber;
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(20, 241, 217, 0.35)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.arc(q.x, q.y, 16 + q.pulseAnim * 4, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Direction arrow
-      ctx.fillStyle = COLORS.amber;
-      ctx.beginPath();
-      ctx.moveTo(0, 14);
-      ctx.lineTo(-6, 4);
-      ctx.lineTo(6, 4);
-      ctx.closePath();
-      ctx.fill();
+      // 4 independent poles around the unit
+      for (let i = 0; i < 4; i++) {
+        const px = q.x + poleOffsets[i].dx;
+        const py = q.y + poleOffsets[i].dy;
+        const active = q.poles[i];
+
+        ctx.beginPath();
+        ctx.arc(px, py, active ? 6.5 : 4.5, 0, Math.PI * 2);
+        if (active) {
+          ctx.fillStyle = COLORS.amber;
+          ctx.shadowColor = COLORS.amber;
+          ctx.shadowBlur = 12;
+        } else {
+          ctx.fillStyle = '#273a5e';
+          ctx.shadowBlur = 0;
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
       ctx.restore();
     }
 
