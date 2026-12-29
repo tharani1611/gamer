@@ -274,7 +274,108 @@ kbd {
   border-color: var(--cyan);
 }
 
-/* Level Select Grid */
+/* Ocean-Inspired Menu & Overlays */
+.menu-overlay {
+  background: radial-gradient(circle at 50% 35%, rgba(6, 32, 58, 0.45), rgba(2, 10, 22, 0.72));
+  backdrop-filter: blur(3px);
+}
+
+.menu-card {
+  background: rgba(5, 22, 42, 0.78);
+  border: 1px solid rgba(46, 242, 194, 0.32);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(0, 229, 255, 0.12);
+}
+
+.ocean-badge {
+  background: rgba(46, 242, 194, 0.14);
+  color: #2ef2c2;
+  border-color: rgba(46, 242, 194, 0.4);
+}
+
+.menu-title {
+  font-size: 2.15rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+  margin-bottom: 12px;
+  background: linear-gradient(120deg, #7df9ff 0%, #e6f9ff 48%, #2ef2c2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 28px rgba(0, 229, 255, 0.25);
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  width: 100%;
+  max-width: 290px;
+  margin: 0 auto;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 12px 22px;
+  font-size: 0.92rem;
+  letter-spacing: 1.6px;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.menu-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.menu-btn.primary-btn {
+  background: linear-gradient(135deg, #00e5ff, #0099cc);
+  color: #02101f;
+  box-shadow: 0 6px 22px rgba(0, 229, 255, 0.35);
+}
+
+.menu-btn.primary-btn:hover {
+  box-shadow: 0 10px 30px rgba(0, 229, 255, 0.6);
+}
+
+.menu-btn.secondary-btn {
+  background: rgba(12, 42, 72, 0.65);
+  border: 1px solid rgba(125, 249, 255, 0.25);
+  color: #d8f4ff;
+}
+
+.menu-btn.secondary-btn:hover {
+  background: rgba(20, 68, 110, 0.85);
+  border-color: #2ef2c2;
+  box-shadow: 0 6px 20px rgba(46, 242, 194, 0.25);
+}
+
+/* Settings List */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.setting-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #2ef2c2;
+  cursor: pointer;
+}
 .level-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

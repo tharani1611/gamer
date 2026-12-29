@@ -366,6 +366,103 @@ const LEVELS = [
 ];
 
 // ============================================================================
+// Animated Underwater Background (Main Menu)
+// ============================================================================
+class UnderwaterBackground {
+  constructor() {
+    this.time = 0;
+    this.bubbles = Array.from({ length: 42 }, () => this.createBubble(true));
+    this.plankton = Array.from({ length: 30 }, () => ({
+      x: Math.random() * CANVAS_W,
+      y: Math.random() * CANVAS_H,
+      r: 1 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -4 - Math.random() * 10,
+      phase: Math.random() * Math.PI * 2,
+    }));
+  }
+
+  createBubble(randomY = false) {
+    return {
+      x: Math.random() * CANVAS_W,
+      y: randomY ? Math.random() * CANVAS_H : CANVAS_H + 20,
+      r: 2 + Math.random() * 7,
+      speed: 22 + Math.random() * 48,
+      sway: 0.6 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.18 + Math.random() * 0.35,
+    };
+  }
+
+  update(dt) {
+    this.time += dt;
+    for (const b of this.bubbles) {
+      b.y -= b.speed * dt;
+      b.x += Math.sin(this.time * b.sway + b.phase) * 12 * dt;
+      if (b.y < -20) {
+        Object.assign(b, this.createBubble(false));
+      }
+    }
+    for (const p of this.plankton) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.y < -10) p.y = CANVAS_H + 10;
+      if (p.x < -10) p.x = CANVAS_W + 10;
+      if (p.x > CANVAS_W + 10) p.x = -10;
+    }
+  }
+
+  render(ctx, causticsEnabled = true) {
+    const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+    grad.addColorStop(0, '#04233d');
+    grad.addColorStop(0.5, '#031528');
+    grad.addColorStop(1, '#020914');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+    if (!causticsEnabled) return;
+
+    // Volumetric light rays from the ocean surface
+    ctx.save();
+    for (let i = 0; i < 5; i++) {
+      const baseX = 120 + i * 190 + Math.sin(this.time * 0.4 + i) * 35;
+      const rayGrad = ctx.createLinearGradient(baseX, 0, baseX + 90, CANVAS_H * 0.85);
+      rayGrad.addColorStop(0, 'rgba(0, 229, 255, 0.11)');
+      rayGrad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(baseX - 30, 0);
+      ctx.lineTo(baseX + 45, 0);
+      ctx.lineTo(baseX + 170, CANVAS_H * 0.9);
+      ctx.lineTo(baseX + 10, CANVAS_H * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Bioluminescent plankton
+    for (const p of this.plankton) {
+      const pulse = 0.35 + 0.35 * Math.sin(this.time * 2 + p.phase);
+      ctx.fillStyle = `rgba(46, 242, 194, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rising bubbles
+    for (const b of this.bubbles) {
+      ctx.strokeStyle = `rgba(125, 249, 255, ${b.alpha})`;
+      ctx.fillStyle = `rgba(0, 229, 255, ${b.alpha * 0.25})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+}
+
+// ============================================================================
 // Main Game Controller
 // ============================================================================
 class HalcyonGame {
@@ -374,6 +471,8 @@ class HalcyonGame {
     this.ctx = this.canvas.getContext('2d');
     this.sfx = new SoundFX();
     this.fx = new ParticleSystem();
+    this.underwater = new UnderwaterBackground();
+    this.causticsEnabled = true;
 
     this.state = 'MENU'; // MENU, PLAYING, PAUSED, WIN, GAMEOVER
     this.currentLevelIdx = 0;
@@ -414,7 +513,22 @@ class HalcyonGame {
 
     document.getElementById('btn-play').onclick = () => this.startLevel(0);
     document.getElementById('btn-levels').onclick = () => showOverlay('overlay-levels');
+    document.getElementById('btn-instructions').onclick = () => showOverlay('overlay-instructions');
+    document.getElementById('btn-settings').onclick = () => showOverlay('overlay-settings');
     document.getElementById('btn-back-start').onclick = () => showOverlay('overlay-start');
+    document.getElementById('btn-back-instructions').onclick = () => showOverlay('overlay-start');
+    document.getElementById('btn-back-settings').onclick = () => showOverlay('overlay-start');
+
+    const soundCheckbox = document.getElementById('setting-sound');
+    soundCheckbox.onchange = (e) => {
+      this.sfx.muted = !e.target.checked;
+      document.getElementById('btn-mute').textContent = this.sfx.muted ? '🔇' : '🔊';
+    };
+
+    const causticsCheckbox = document.getElementById('setting-caustics');
+    causticsCheckbox.onchange = (e) => {
+      this.causticsEnabled = e.target.checked;
+    };
     document.getElementById('btn-resume').onclick = () => this.togglePause();
     document.getElementById('btn-pause-restart').onclick = () => this.startLevel(this.currentLevelIdx);
     document.getElementById('btn-pause-menu').onclick = () => {
@@ -589,6 +703,8 @@ class HalcyonGame {
 
     if (this.state === 'PLAYING') {
       this.update(dt);
+    } else if (this.state === 'MENU') {
+      this.underwater.update(dt);
     }
     this.render();
 
@@ -766,6 +882,11 @@ class HalcyonGame {
 
   render() {
     const ctx = this.ctx;
+    if (this.state === 'MENU') {
+      this.underwater.render(ctx, this.causticsEnabled);
+      return;
+    }
+
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 

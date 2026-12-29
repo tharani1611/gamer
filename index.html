@@ -36,25 +36,60 @@
       <canvas id="gameCanvas" width="960" height="600"></canvas>
 
       <!-- Start / Title Overlay -->
-      <div id="overlay-start" class="overlay active">
-        <div class="overlay-card">
-          <div class="badge">2D ACTION-PUZZLE</div>
-          <h1>HALCYON QUADRUPOLE</h1>
+      <div id="overlay-start" class="overlay active menu-overlay">
+        <div class="overlay-card menu-card">
+          <div class="badge ocean-badge">ABYSSAL RESONANCE</div>
+          <h1 class="menu-title">HALCYON QUADRUPOLE</h1>
           <p class="subtitle">
-            Pilot the Resonance Probe through 5 containment chambers.
-            Manipulate quadrupole fields, match polarities, and charge all
+            Navigate the deep-sea containment chambers. Align quadrupole fields,
+            shift polarities, and awaken the submerged Resonance Nodes.
+          </p>
+          <div class="menu-buttons">
+            <button id="btn-play" class="menu-btn primary-btn">PLAY GAME</button>
+            <button id="btn-levels" class="menu-btn secondary-btn">LEVEL SELECTION</button>
+            <button id="btn-instructions" class="menu-btn secondary-btn">INSTRUCTIONS</button>
+            <button id="btn-settings" class="menu-btn secondary-btn">SETTINGS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div id="overlay-instructions" class="overlay">
+        <div class="overlay-card">
+          <div class="badge ocean-badge">FIELD MANUAL</div>
+          <h2>INSTRUCTIONS</h2>
+          <p class="subtitle">
+            Guide the Resonance Probe through 5 underwater chambers. Charge all
             Receiver Nodes to unlock the Exit Portal.
           </p>
           <div class="controls-grid">
             <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move Probe</div>
-            <div><kbd>Space</kbd> Switch Polarity</div>
-            <div><kbd>E</kbd> Rotate / Pulse Quadrupole</div>
+            <div><kbd>Space</kbd> Switch Polarity (+ / -)</div>
+            <div><kbd>E</kbd> Rotate Quadrupole</div>
             <div><kbd>R</kbd> Restart Chamber</div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause Game</div>
+            <div><kbd>M</kbd> Mute / Unmute Audio</div>
           </div>
-          <div class="btn-row">
-            <button id="btn-play" class="primary-btn">LAUNCH PROBE</button>
-            <button id="btn-levels" class="secondary-btn">SELECT CHAMBER</button>
+          <button id="btn-back-instructions" class="secondary-btn">BACK TO MENU</button>
+        </div>
+      </div>
+
+      <!-- Settings Overlay -->
+      <div id="overlay-settings" class="overlay">
+        <div class="overlay-card">
+          <div class="badge ocean-badge">SYSTEMS</div>
+          <h2>SETTINGS</h2>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Sound Effects</span>
+              <input type="checkbox" id="setting-sound" checked />
+            </label>
+            <label class="setting-row">
+              <span>Underwater Caustics &amp; Bubbles</span>
+              <input type="checkbox" id="setting-caustics" checked />
+            </label>
           </div>
+          <button id="btn-back-settings" class="secondary-btn">BACK TO MENU</button>
         </div>
       </div>
 
