@@ -231,8 +231,9 @@ const LEVELS = [
   },
   {
     id: 2,
-    name: 'Dual Polarity',
-    hint: 'Press SPACE to switch between NORTH (+) and SOUTH (-) to pass matching Polarity Gates.',
+    name: 'Moon-Tide Eddies',
+    hint: 'Press F to alternate Friction, SPACE for Polarity, and E/Click to align Quadrupoles against receding moon-tide eddies.',
+    reward: 'Moon-Tide Navigator Badge (+200 Energy)',
     playerStart: { x: 110, y: 300 },
     portal: { x: 850, y: 300 },
     walls: [
@@ -240,26 +241,43 @@ const LEVELS = [
       { x: 0, y: 576, w: 960, h: 24 },
       { x: 0, y: 0, w: 24, h: 600 },
       { x: 936, y: 0, w: 24, h: 600 },
-      { x: 300, y: 24, w: 24, h: 220 },
-      { x: 300, y: 356, w: 24, h: 220 },
-      { x: 640, y: 24, w: 24, h: 220 },
-      { x: 640, y: 356, w: 24, h: 220 },
+      { x: 300, y: 24, w: 24, h: 210 },
+      { x: 300, y: 366, w: 24, h: 210 },
+      { x: 640, y: 24, w: 24, h: 210 },
+      { x: 640, y: 366, w: 24, h: 210 },
     ],
     gates: [
-      { x: 300, y: 244, w: 24, h: 112, polarity: 1 },  // Cyan gate
-      { x: 640, y: 244, w: 24, h: 112, polarity: -1 }, // Magenta gate
+      { x: 300, y: 234, w: 24, h: 132, polarity: 1 },  // Cyan gate
+      { x: 640, y: 234, w: 24, h: 132, polarity: -1 }, // Magenta gate
     ],
     emitters: [
-      { x: 480, y: 100, vx: 0, vy: 220, polarity: 1, interval: 2.0 },
+      { x: 480, y: 90, vx: 0, vy: 230, polarity: 1, interval: 2.0 },
     ],
     quadrupoles: [
-      { x: 480, y: 300, angle: 0, polarity: 1, rotatable: true },
+      { x: 480, y: 280, angle: 0, polarity: 1, rotatable: true },
+      { x: 190, y: 280, angle: Math.PI / 2, polarity: 1, rotatable: true },
+      { x: 760, y: 280, angle: Math.PI, polarity: -1, rotatable: true },
     ],
     nodes: [
-      { x: 180, y: 120, polarity: 1 },
+      { x: 190, y: 120, polarity: 1 },
       { x: 760, y: 480, polarity: -1 },
+      { x: 480, y: 500, polarity: 1 },
     ],
-    sentinels: [],
+    tubes: [
+      {
+        points: [
+          { x: 360, y: 460 },
+          { x: 420, y: 380 },
+          { x: 540, y: 380 },
+          { x: 600, y: 460 },
+          { x: 700, y: 480 },
+        ],
+        polarity: 1,
+      },
+    ],
+    sentinels: [
+      { x: 480, y: 180, vx: 110, vy: 0, minX: 350, maxX: 610, minY: 180, maxY: 180 },
+    ],
     hazards: [],
   },
   {
