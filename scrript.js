@@ -928,16 +928,32 @@ class HalcyonGame {
           radius: 7,
           life: 6.0,
           lastQuad: null,
+          focused: false,
+          phase: Math.random() * Math.PI * 2,
+          trail: [],
         });
       }
     }
 
-    // 3. Update Energy Orbs
+    // 3. Update Drifting Ions (Energy Orbs)
     for (let i = this.orbs.length - 1; i >= 0; i--) {
       const orb = this.orbs[i];
-      orb.x += orb.vx * dt;
-      orb.y += orb.vy * dt;
+      orb.trail.push({ x: orb.x, y: orb.y });
+      if (orb.trail.length > 8) orb.trail.shift();
+
+      orb.phase += dt * 4.5;
+      const drift = Math.sin(orb.phase) * 14;
+      const speed = Math.hypot(orb.vx, orb.vy) || 1;
+      const nx = -orb.vy / speed;
+      const ny = orb.vx / speed;
+
+      orb.x += (orb.vx + nx * drift) * dt;
+      orb.y += (orb.vy + ny * drift) * dt;
       orb.life -= dt;
+
+      if (Math.random() < 0.25) {
+        this.fx.emit(orb.x, orb.y, orb.focused ? COLORS.emerald : COLORS.cyan, 1, 25);
+      }
 
       if (orb.life <= 0) {
         this.orbs.splice(i, 1);
@@ -958,16 +974,18 @@ class HalcyonGame {
         continue;
       }
 
-      // Quadrupole deflection
+      // Quadrupole deflection & focusing
       for (const q of this.quadrupoles) {
-        if (orb.lastQuad !== q && dist(orb.x, orb.y, q.x, q.y) < 22) {
+        if (orb.lastQuad !== q && dist(orb.x, orb.y, q.x, q.y) < 24) {
           orb.lastQuad = q;
+          orb.focused = true;
           const speed = Math.hypot(orb.vx, orb.vy);
           orb.x = q.x;
           orb.y = q.y;
           orb.vx = Math.cos(q.angle + Math.PI / 2) * speed;
           orb.vy = Math.sin(q.angle + Math.PI / 2) * speed;
-          this.fx.emit(q.x, q.y, COLORS.amber, 5, 60);
+          this.fx.ring(q.x, q.y, COLORS.emerald, 36);
+          this.fx.emit(q.x, q.y, COLORS.amber, 8, 75);
         }
       }
 
@@ -1187,12 +1205,32 @@ class HalcyonGame {
       ctx.stroke();
     }
 
-    // Energy Orbs
+    // Drifting Ions (Energy Orbs) with motion trails & focus halo
     for (const orb of this.orbs) {
       const col = orb.polarity === 1 ? COLORS.cyan : COLORS.magenta;
+
+      // Motion trail
+      for (let t = 0; t < orb.trail.length; t++) {
+        const pt = orb.trail[t];
+        const alpha = ((t + 1) / orb.trail.length) * 0.35;
+        ctx.fillStyle = orb.polarity === 1 ? `rgba(0, 240, 255, ${alpha})` : `rgba(255, 42, 133, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, orb.radius * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Focus indicator halo
+      if (orb.focused) {
+        ctx.strokeStyle = COLORS.emerald;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.radius + 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.fillStyle = col;
       ctx.shadowColor = col;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
       ctx.fill();
