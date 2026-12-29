@@ -1321,6 +1321,16 @@ class HalcyonGame {
       orb.y += (orb.vy + ny * drift) * dt;
       orb.life -= dt;
 
+      // Receding moon-tide eddy influence on unfocused ions
+      for (const s of this.sentinels) {
+        const d = dist(orb.x, orb.y, s.x, s.y);
+        if (d < 55 && d > 1) {
+          const pull = (1 - d / 55) * 140 * dt;
+          orb.vx += ((orb.y - s.y) / d) * pull;
+          orb.vy -= ((orb.x - s.x) / d) * pull;
+        }
+      }
+
       if (Math.random() < 0.25) {
         this.fx.emit(orb.x, orb.y, orb.focused ? COLORS.emerald : COLORS.cyan, 1, 25);
       }
@@ -1660,15 +1670,40 @@ class HalcyonGame {
       ctx.shadowBlur = 0;
     }
 
-    // Sentinels
+    // Receding Moon-Tide Eddies (swirling vortex + outer warning ring)
+    const nowSec = performance.now() * 0.004;
     for (const s of this.sentinels) {
+      ctx.save();
+      // Outer influence warning ring
+      ctx.strokeStyle = 'rgba(255, 71, 111, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Rotating vortex arms
+      ctx.translate(s.x, s.y);
+      ctx.rotate(nowSec);
+      ctx.strokeStyle = COLORS.danger;
+      ctx.lineWidth = 2.5;
+      for (let a = 0; a < 3; a++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.arc(6, 0, 10, 0, Math.PI * 1.1);
+        ctx.stroke();
+      }
+
+      // Inner core
       ctx.fillStyle = COLORS.danger;
       ctx.shadowColor = COLORS.danger;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.arc(0, 0, s.radius * 0.65, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
+      ctx.restore();
     }
 
     // Player Probe + Friction state visual indicator
