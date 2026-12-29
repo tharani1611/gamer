@@ -27,6 +27,10 @@ class SoundFX {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.sfxVolume = 0.7;
+    this.musicVolume = 0.35;
+    this.ambienceGain = null;
+    this.ambienceStarted = false;
   }
 
   init() {
@@ -37,6 +41,50 @@ class SoundFX {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+    if (this.ctx && !this.ambienceStarted) {
+      this.startOceanAmbience();
+    }
+  }
+
+  startOceanAmbience() {
+    this.ambienceStarted = true;
+    const bufferSize = this.ctx.sampleRate * 2;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = data[i];
+      data[i] *= 2.5;
+    }
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 320;
+
+    this.ambienceGain = this.ctx.createGain();
+    this.ambienceGain.gain.value = this.muted ? 0 : this.musicVolume * 0.25;
+
+    noise.connect(filter);
+    filter.connect(this.ambienceGain);
+    this.ambienceGain.connect(this.ctx.destination);
+    noise.start();
+  }
+
+  setMusicVolume(val) {
+    this.musicVolume = val;
+    if (this.ambienceGain) {
+      this.ambienceGain.gain.value = this.muted ? 0 : this.musicVolume * 0.25;
+    }
+  }
+
+  setSfxVolume(val) {
+    this.sfxVolume = val;
   }
 
   playTone(freq, duration, type = 'sine', volume = 0.12, slideTo = null) {
@@ -54,13 +102,18 @@ class SoundFX {
       osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
     }
 
-    gain.gain.setValueAtTime(volume, now);
+    const scaledVol = Math.max(0.001, volume * this.sfxVolume);
+    gain.gain.setValueAtTime(scaledVol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + duration);
+  }
+
+  buttonClick() {
+    this.playTone(680, 0.06, 'sine', 0.08, 820);
   }
 
   polaritySwitch(isCyan) {
@@ -847,8 +900,23 @@ class HalcyonGame {
     const soundCheckbox = document.getElementById('setting-sound');
     soundCheckbox.onchange = (e) => {
       this.sfx.muted = !e.target.checked;
+      this.sfx.setMusicVolume(this.sfx.musicVolume);
       document.getElementById('btn-mute').textContent = this.sfx.muted ? '🔇' : '🔊';
     };
+
+    const musicSlider = document.getElementById('setting-music-vol');
+    if (musicSlider) {
+      musicSlider.oninput = (e) => this.sfx.setMusicVolume(parseFloat(e.target.value));
+    }
+
+    const sfxSlider = document.getElementById('setting-sfx-vol');
+    if (sfxSlider) {
+      sfxSlider.oninput = (e) => this.sfx.setSfxVolume(parseFloat(e.target.value));
+    }
+
+    document.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => this.sfx.buttonClick());
+    });
 
     const causticsCheckbox = document.getElementById('setting-caustics');
     causticsCheckbox.onchange = (e) => {
