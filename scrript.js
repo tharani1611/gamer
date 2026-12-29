@@ -281,6 +281,17 @@ const LEVELS = [
       { x: 480, y: 380, vx: -130, vy: 0, minX: 300, maxX: 660, minY: 380, maxY: 380 },
     ],
     hazards: [],
+    tubes: [
+      {
+        points: [
+          { x: 580, y: 120 },
+          { x: 640, y: 160 },
+          { x: 640, y: 300 },
+          { x: 580, y: 340 },
+        ],
+        polarity: 1,
+      },
+    ],
   },
   {
     id: 4,
@@ -817,6 +828,7 @@ class HalcyonGame {
     this.nodes = lvl.nodes.map((n) => ({ ...n, active: false }));
     this.emitters = lvl.emitters.map((em) => ({ ...em, timer: 0.4 }));
     this.sentinels = lvl.sentinels.map((s) => ({ ...s, radius: 14 }));
+    this.tubes = (lvl.tubes || []).map((t) => ({ ...t, energyPulse: 0 }));
 
     this.state = 'PLAYING';
     this.showOverlay(null);
@@ -909,9 +921,12 @@ class HalcyonGame {
     this.player.x = Math.max(this.player.radius, Math.min(CANVAS_W - this.player.radius, this.player.x));
     this.player.y = Math.max(this.player.radius, Math.min(CANVAS_H - this.player.radius, this.player.y));
 
-    // 1b. Animate Quadrupole pole transitions
+    // 1b. Animate Quadrupole pole transitions & Tube energy pulses
     for (const q of this.quadrupoles) {
       if (q.pulseAnim > 0) q.pulseAnim = Math.max(0, q.pulseAnim - dt * 3);
+    }
+    for (const t of this.tubes) {
+      if (t.energyPulse > 0) t.energyPulse = Math.max(0, t.energyPulse - dt * 1.8);
     }
 
     // 2. Emitters spawn Energy Orbs
@@ -940,6 +955,54 @@ class HalcyonGame {
       const orb = this.orbs[i];
       orb.trail.push({ x: orb.x, y: orb.y });
       if (orb.trail.length > 8) orb.trail.shift();
+
+      // Tube travel mode
+      if (orb.inTube) {
+        const pts = orb.inTube.points;
+        const p0 = pts[orb.tubeSeg];
+        const p1 = pts[orb.tubeSeg + 1];
+        const segLen = dist(p0.x, p0.y, p1.x, p1.y) || 1;
+        orb.tubeT += (280 * dt) / segLen;
+        orb.inTube.energyPulse = 1.0;
+
+        if (orb.tubeT >= 1) {
+          orb.tubeSeg += 1;
+          orb.tubeT = 0;
+          if (orb.tubeSeg >= pts.length - 1) {
+            // Exit tube
+            const lastA = pts[pts.length - 2];
+            const lastB = pts[pts.length - 1];
+            const ang = Math.atan2(lastB.y - lastA.y, lastB.x - lastA.x);
+            const spd = Math.hypot(orb.vx, orb.vy) || 240;
+            orb.x = lastB.x;
+            orb.y = lastB.y;
+            orb.vx = Math.cos(ang) * spd;
+            orb.vy = Math.sin(ang) * spd;
+            orb.inTube = null;
+            orb.focused = true;
+            this.fx.ring(lastB.x, lastB.y, COLORS.emerald, 38);
+            this.fx.emit(lastB.x, lastB.y, COLORS.cyan, 10, 90);
+          }
+        } else {
+          orb.x = p0.x + (p1.x - p0.x) * orb.tubeT;
+          orb.y = p0.y + (p1.y - p0.y) * orb.tubeT;
+        }
+        continue;
+      }
+
+      // Check Tube entry points
+      for (const tube of this.tubes) {
+        const entry = tube.points[0];
+        if (dist(orb.x, orb.y, entry.x, entry.y) < 22) {
+          orb.inTube = tube;
+          orb.tubeSeg = 0;
+          orb.tubeT = 0;
+          tube.energyPulse = 1.0;
+          this.fx.ring(entry.x, entry.y, COLORS.cyan, 32);
+          break;
+        }
+      }
+      if (orb.inTube) continue;
 
       orb.phase += dt * 4.5;
       const drift = Math.sin(orb.phase) * 14;
@@ -1081,6 +1144,47 @@ class HalcyonGame {
     }
 
     const lvl = LEVELS[this.currentLevelIdx];
+
+    // Winding Tubes (glowing outlines + entry/exit + energy pulse)
+    for (const tube of this.tubes) {
+      const pts = tube.points;
+      if (pts.length < 2) continue;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer glowing outline
+      ctx.strokeStyle = tube.energyPulse > 0 ? COLORS.emerald : 'rgba(20, 241, 217, 0.45)';
+      ctx.shadowColor = tube.energyPulse > 0 ? COLORS.emerald : COLORS.cyan;
+      ctx.shadowBlur = 10 + tube.energyPulse * 14;
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+
+      // Inner translucent channel
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(4, 25, 47, 0.85)';
+      ctx.lineWidth = 11;
+      ctx.stroke();
+
+      // Entry point ring
+      ctx.strokeStyle = COLORS.cyan;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(pts[0].x, pts[0].y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Exit point ring
+      const last = pts[pts.length - 1];
+      ctx.strokeStyle = COLORS.emerald;
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Walls
     for (const w of lvl.walls) {
