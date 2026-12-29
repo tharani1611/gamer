@@ -1164,6 +1164,8 @@ class HalcyonGame {
     this.currentLevelIdx = idx;
     const lvl = LEVELS[idx];
     this.elapsedTime = 0;
+    this.score = 0;
+    this.frictionMode = 'ZERO';
     this.portalOpen = false;
     this.orbs = [];
     this.fx = new ParticleSystem();
