@@ -587,6 +587,7 @@ class HalcyonGame {
     this.currentLevelIdx = 0;
     this.elapsedTime = 0;
     this.keys = {};
+    this.frictionMode = 'ZERO'; // 'ZERO' (smooth glide) or 'HIGH' (slow damped)
     this.mouse = { x: 0, y: 0, hoveredQuad: null };
 
     this.player = {
@@ -755,9 +756,21 @@ class HalcyonGame {
       this.switchPolarity();
     }
 
+    if (code === 'KeyF') {
+      this.toggleFriction();
+    }
+
     if (code === 'KeyE') {
       this.pulseNearestQuadrupole();
     }
+  }
+
+  toggleFriction() {
+    this.frictionMode = this.frictionMode === 'ZERO' ? 'HIGH' : 'ZERO';
+    const isZero = this.frictionMode === 'ZERO';
+    this.sfx.playTone(isZero ? 620 : 280, 0.14, 'sine', 0.11, isZero ? 840 : 190);
+    this.fx.ring(this.player.x, this.player.y, isZero ? COLORS.cyan : COLORS.amber, 42);
+    this.updateHUD();
   }
 
   switchPolarity() {
@@ -848,6 +861,17 @@ class HalcyonGame {
       polEl.className = 'hud-value polarity-magenta';
     }
 
+    const fricEl = document.getElementById('hud-friction');
+    if (fricEl) {
+      if (this.frictionMode === 'ZERO') {
+        fricEl.textContent = 'ZERO';
+        fricEl.className = 'hud-value polarity-cyan';
+      } else {
+        fricEl.textContent = 'HIGH';
+        fricEl.style.color = COLORS.amber;
+      }
+    }
+
     const activeCount = this.nodes.filter((n) => n.active).length;
     document.getElementById('hud-nodes').textContent = `${activeCount} / ${this.nodes.length}`;
 
@@ -891,8 +915,23 @@ class HalcyonGame {
       ay /= len;
     }
 
-    this.player.vx = ax * this.player.speed;
-    this.player.vy = ay * this.player.speed;
+    if (this.frictionMode === 'HIGH') {
+      // High-friction: slower, heavily damped movement
+      this.player.vx = ax * 185;
+      this.player.vy = ay * 185;
+    } else {
+      // Zero-friction: smooth momentum-based glide
+      const accel = 820;
+      this.player.vx += ax * accel * dt;
+      this.player.vy += ay * accel * dt;
+      this.player.vx *= 0.985;
+      this.player.vy *= 0.985;
+      const spd = Math.hypot(this.player.vx, this.player.vy);
+      if (spd > 340) {
+        this.player.vx = (this.player.vx / spd) * 340;
+        this.player.vy = (this.player.vy / spd) * 340;
+      }
+    }
 
     const obstacles = [
       ...lvl.walls,
@@ -1352,8 +1391,14 @@ class HalcyonGame {
       ctx.shadowBlur = 0;
     }
 
-    // Player Probe
+    // Player Probe + Friction state visual indicator
     const playerCol = this.player.polarity === 1 ? COLORS.cyan : COLORS.magenta;
+    ctx.strokeStyle = this.frictionMode === 'ZERO' ? 'rgba(20, 241, 217, 0.45)' : 'rgba(255, 184, 0, 0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(this.player.x, this.player.y, this.player.radius + 5, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.fillStyle = playerCol;
     ctx.shadowColor = playerCol;
     ctx.shadowBlur = 16;
