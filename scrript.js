@@ -463,6 +463,129 @@ const LEVELS = [
       { x: 918, y: 24, w: 18, h: 552 },
     ],
   },
+  {
+    id: 6,
+    name: 'Abyssal Trench',
+    hint: 'Navigate the vertical trench, route ions through 3 winding tubes, and avoid vertical eddies.',
+    reward: 'Abyssal Trench Explorer (+600 Energy)',
+    playerStart: { x: 100, y: 300 },
+    portal: { x: 860, y: 300 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 24 },
+      { x: 0, y: 576, w: 960, h: 24 },
+      { x: 0, y: 0, w: 24, h: 600 },
+      { x: 936, y: 0, w: 24, h: 600 },
+      { x: 280, y: 24, w: 24, h: 200 },
+      { x: 280, y: 376, w: 24, h: 200 },
+      { x: 656, y: 24, w: 24, h: 200 },
+      { x: 656, y: 376, w: 24, h: 200 },
+    ],
+    gates: [
+      { x: 280, y: 224, w: 24, h: 152, polarity: 1 },
+      { x: 656, y: 224, w: 24, h: 152, polarity: -1 },
+    ],
+    emitters: [
+      { x: 120, y: 100, vx: 250, vy: 0, polarity: 1, interval: 1.9 },
+      { x: 840, y: 500, vx: -250, vy: 0, polarity: -1, interval: 1.9 },
+    ],
+    quadrupoles: [
+      { x: 220, y: 100, angle: 0, polarity: 1, rotatable: true },
+      { x: 480, y: 120, angle: Math.PI / 2, polarity: 1, rotatable: true },
+      { x: 480, y: 480, angle: Math.PI * 1.5, polarity: -1, rotatable: true },
+      { x: 740, y: 500, angle: Math.PI, polarity: -1, rotatable: true },
+    ],
+    nodes: [
+      { x: 480, y: 260, polarity: 1 },
+      { x: 480, y: 340, polarity: -1 },
+      { x: 180, y: 480, polarity: 1 },
+      { x: 780, y: 120, polarity: -1 },
+    ],
+    tubes: [
+      {
+        points: [
+          { x: 360, y: 140 },
+          { x: 420, y: 200 },
+          { x: 460, y: 250 },
+        ],
+        polarity: 1,
+      },
+      {
+        points: [
+          { x: 600, y: 460 },
+          { x: 540, y: 400 },
+          { x: 500, y: 350 },
+        ],
+        polarity: -1,
+      },
+    ],
+    sentinels: [
+      { x: 380, y: 160, vx: 0, vy: 175, minX: 380, maxX: 380, minY: 100, maxY: 500 },
+      { x: 580, y: 440, vx: 0, vy: -175, minX: 580, maxX: 580, minY: 100, maxY: 500 },
+    ],
+    hazards: [],
+  },
+  {
+    id: 7,
+    name: 'Biolume Nexus',
+    hint: 'Master Chamber: Align all 4 Quadrupoles and dodge 3 high-speed eddies to awaken the Biolume Nexus!',
+    reward: 'Biolume Nexus Grandmaster (+1000 Energy)',
+    playerStart: { x: 480, y: 300 },
+    portal: { x: 480, y: 520 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 24 },
+      { x: 0, y: 576, w: 960, h: 24 },
+      { x: 0, y: 0, w: 24, h: 600 },
+      { x: 936, y: 0, w: 24, h: 600 },
+      { x: 340, y: 200, w: 24, h: 200 },
+      { x: 596, y: 200, w: 24, h: 200 },
+    ],
+    gates: [
+      { x: 364, y: 200, w: 232, h: 20, polarity: 1 },
+      { x: 364, y: 380, w: 232, h: 20, polarity: -1 },
+    ],
+    emitters: [
+      { x: 100, y: 120, vx: 270, vy: 0, polarity: 1, interval: 1.7 },
+      { x: 860, y: 480, vx: -270, vy: 0, polarity: -1, interval: 1.7 },
+    ],
+    quadrupoles: [
+      { x: 260, y: 120, angle: 0, polarity: 1, rotatable: true },
+      { x: 700, y: 480, angle: Math.PI, polarity: -1, rotatable: true },
+      { x: 260, y: 480, angle: Math.PI * 1.5, polarity: 1, rotatable: true },
+      { x: 700, y: 120, angle: Math.PI / 2, polarity: -1, rotatable: true },
+    ],
+    nodes: [
+      { x: 120, y: 300, polarity: 1 },
+      { x: 840, y: 300, polarity: -1 },
+      { x: 480, y: 100, polarity: 1 },
+      { x: 480, y: 440, polarity: -1 },
+    ],
+    tubes: [
+      {
+        points: [
+          { x: 200, y: 160 },
+          { x: 140, y: 220 },
+          { x: 120, y: 270 },
+        ],
+        polarity: 1,
+      },
+      {
+        points: [
+          { x: 760, y: 440 },
+          { x: 820, y: 380 },
+          { x: 840, y: 330 },
+        ],
+        polarity: -1,
+      },
+    ],
+    sentinels: [
+      { x: 200, y: 240, vx: 185, vy: 0, minX: 140, maxX: 320, minY: 240, maxY: 240 },
+      { x: 760, y: 360, vx: -185, vy: 0, minX: 640, maxX: 820, minY: 360, maxY: 360 },
+      { x: 480, y: 160, vx: 150, vy: 0, minX: 360, maxX: 600, minY: 160, maxY: 160 },
+    ],
+    hazards: [
+      { x: 24, y: 24, w: 912, h: 16 },
+    ],
+  },
 ];
 
 // ============================================================================
@@ -698,6 +821,7 @@ class HalcyonGame {
 
     this.bindUI();
     this.bindInput();
+    this.loadProgress();
     this.buildLevelGrid();
 
     this.lastTime = performance.now();
@@ -765,14 +889,46 @@ class HalcyonGame {
     };
   }
 
+  loadProgress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('halcyon_progress') || '{}');
+      this.unlockedIdx = typeof saved.unlockedIdx === 'number' ? saved.unlockedIdx : 0;
+      this.completedIds = new Set(Array.isArray(saved.completedIds) ? saved.completedIds : []);
+    } catch {
+      this.unlockedIdx = 0;
+      this.completedIds = new Set();
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem(
+        'halcyon_progress',
+        JSON.stringify({
+          unlockedIdx: this.unlockedIdx,
+          completedIds: Array.from(this.completedIds),
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   buildLevelGrid() {
     const grid = document.getElementById('level-grid');
     grid.innerHTML = '';
     LEVELS.forEach((lvl, idx) => {
+      const locked = idx > this.unlockedIdx;
+      const completed = this.completedIds.has(lvl.id);
       const btn = document.createElement('button');
       btn.className = 'level-btn';
-      btn.innerHTML = `<span class="lvl-num">0${lvl.id}</span><span class="lvl-name">${lvl.name}</span>`;
-      btn.onclick = () => this.startLevel(idx);
+      btn.disabled = locked;
+      if (locked) btn.style.opacity = '0.45';
+      const statusIcon = locked ? '🔒' : completed ? '✓' : '';
+      btn.innerHTML = `<span class="lvl-num">0${lvl.id} ${statusIcon}</span><span class="lvl-name">${lvl.name}</span>`;
+      btn.onclick = () => {
+        if (!locked) this.startLevel(idx);
+      };
       grid.appendChild(btn);
     });
   }
@@ -1236,6 +1392,12 @@ class HalcyonGame {
     this.state = 'WIN';
     this.sfx.win();
     const lvl = LEVELS[this.currentLevelIdx];
+    this.completedIds.add(lvl.id);
+    if (this.currentLevelIdx + 1 > this.unlockedIdx && this.currentLevelIdx + 1 < LEVELS.length) {
+      this.unlockedIdx = this.currentLevelIdx + 1;
+    }
+    this.saveProgress();
+    this.buildLevelGrid();
     const isFinal = this.currentLevelIdx === LEVELS.length - 1;
     document.getElementById('win-title').textContent = isFinal
       ? 'HALCYON CORE STABILIZED!'
