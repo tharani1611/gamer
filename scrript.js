@@ -404,7 +404,8 @@ const LEVELS = [
   {
     id: 5,
     name: 'Halcyon Core',
-    hint: 'Final Chamber: Charge all 4 Receiver Nodes to stabilize the Halcyon Core.',
+    hint: 'Final Chamber: Coordinate all 4 Quadrupoles, winding tubes, polarity gates, and friction states to stabilize the Core!',
+    reward: 'Halcyon Core Master Badge (+500 Energy)',
     playerStart: { x: 480, y: 300 },
     portal: { x: 480, y: 76 },
     walls: [
@@ -435,9 +436,27 @@ const LEVELS = [
       { x: 300, y: 500, polarity: 1 },
       { x: 660, y: 100, polarity: -1 },
     ],
+    tubes: [
+      {
+        points: [
+          { x: 160, y: 480 },
+          { x: 220, y: 520 },
+          { x: 280, y: 500 },
+        ],
+        polarity: 1,
+      },
+      {
+        points: [
+          { x: 800, y: 120 },
+          { x: 740, y: 80 },
+          { x: 680, y: 100 },
+        ],
+        polarity: -1,
+      },
+    ],
     sentinels: [
-      { x: 300, y: 240, vx: 150, vy: 0, minX: 280, maxX: 680, minY: 240, maxY: 240 },
-      { x: 660, y: 360, vx: -150, vy: 0, minX: 280, maxX: 680, minY: 360, maxY: 360 },
+      { x: 300, y: 240, vx: 165, vy: 0, minX: 280, maxX: 680, minY: 240, maxY: 240 },
+      { x: 660, y: 360, vx: -165, vy: 0, minX: 280, maxX: 680, minY: 360, maxY: 360 },
     ],
     hazards: [
       { x: 24, y: 24, w: 18, h: 552 },
